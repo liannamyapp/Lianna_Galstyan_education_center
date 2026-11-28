@@ -254,14 +254,19 @@ export async function setPaymentStatus(fd: FormData) {
 }
 
 /* ---------------- Reviews ---------------- */
-export async function moderateReview(fd: FormData) {
+export async function moderateReview(_: ActionResult, fd: FormData): Promise<ActionResult> {
   await requireAdmin();
   const id = str(fd, "id");
   const status = str(fd, "status") as "APPROVED" | "REJECTED" | "PENDING";
+  const op = str(fd, "op");
   const r = await db.query.reviews.findFirst({ where: eq(s.reviews.id, id), with: { user: true } });
-  if (!r) return;
-  if (str(fd, "op") === "delete") {
+  if (!r) return { error: "Կարծիքը չի գտնվել (հնարավոր է՝ արդեն ջնջված է)։ Թարմացրեք էջը։" };
+  if (!op && !status) return { error: "Ընտրեք գործողությունը։" };
+  let message = "Փոփոխությունները պահպանված են ✓";
+  try {
+  if (op === "delete") {
     await db.delete(s.reviews).where(eq(s.reviews.id, id));
+    message = "Կարծիքը ջնջված է";
   } else {
     const text = str(fd, "text") || r.text;
     const reply = str(fd, "reply");
@@ -289,9 +294,16 @@ export async function moderateReview(fd: FormData) {
       const t = getDict(r.user.locale);
       await notifyStudent(r.user, t.mail.reviewSubject, [t.mail.reviewBody], { label: tr({ hy: "Կայք", ru: "Сайт", en: "Website" }, r.user.locale), url: `${siteUrl()}/${r.user.locale}#reviews` });
     }
+    if (op === "translate") message = "Թարգմանությունները թարմացված են ✓";
+    else if (status !== r.status) message = status === "APPROVED" ? "Կարծիքը հաստատված և հրապարակված է ✓" : status === "REJECTED" ? "Կարծիքը մերժված է" : message;
+  }
+  } catch (e) {
+    console.error("[reviews] save failed:", e);
+    return { error: "Չհաջողվեց պահպանել։ Փորձեք կրկին մի քանի վայրկյանից։" };
   }
   refresh("reviews");
   revalidatePath("/admin/reviews");
+  return { ok: true, message };
 }
 
 /* ---------------- Messages ---------------- */
