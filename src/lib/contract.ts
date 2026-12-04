@@ -8,6 +8,7 @@ import { date, money } from "@/lib/format";
 import { CONTRACT_TEMPLATE } from "@/lib/contract-template";
 import { esc } from "@/lib/escape";
 import { priceOf } from "@/lib/pricing";
+import { withProClauses } from "@/lib/contract-pro";
 
 export type { ContractSnapshotData as ContractSnapshot } from "@/lib/contract-types";
 
@@ -15,7 +16,7 @@ type AppLike = {
   format: string; plan: string; monthlyAmount: number | null; fullAmount: number | null; months: number | null;
   startDate: Date | string | null;
 };
-type CourseLike = { code: string; title: L10n; hours: number; months: number; priceMonthly: number; priceFull: number | null; priceIndividual: number; priceIndividualFull: number | null };
+type CourseLike = { code: string; title: L10n; hours: number; months: number; priceMonthly: number; priceFull: number | null; priceIndividual: number; priceIndividualFull: number | null; proPriceMonthly?: number | null; proPriceFull?: number | null; proMonths?: number | null; proOnly?: boolean | null; proMentorHours?: number | null };
 
 const FORMAT: Record<Locale, { group: string; individual: string; pro: string }> = {
   hy: { group: "խմբակային", individual: "անհատական", pro: "խմբակային (Pro՝ լրացուցիչ մենթորությամբ)" },
@@ -26,9 +27,9 @@ const NO_START: Record<Locale, string> = { hy: "կողմերի համաձայն�
 
 /** Labels shown in the blanks of the public sample. */
 export const SAMPLE_BLANKS: Record<Locale, Record<string, string>> = {
-  hy: { course: "դասընթացի կոդ և անվանում", hours: "ժամերի քանակ", format: "խմբակային / անհատական", start: "մեկնարկի ամսաթիվ", price: "գինը և վճարման տարբերակը" },
-  ru: { course: "код и название курса", hours: "кол-во", format: "групповом / индивидуальном", start: "дата старта", price: "цена и вариант оплаты" },
-  en: { course: "course code and title", hours: "number of", format: "group / individual", start: "start date", price: "price and payment plan" },
+  hy: { course: "դասընթացի կոդ և անվանում", hours: "ժամերի քանակ", format: "խմբակային / անհատական / Pro", start: "մեկնարկի ամսաթիվ", price: "գինը և վճարման տարբերակը" },
+  ru: { course: "код и название курса", hours: "кол-во", format: "групповом / индивидуальном / Pro", start: "дата старта", price: "цена и вариант оплаты" },
+  en: { course: "course code and title", hours: "number of", format: "group / individual / Pro", start: "start date", price: "price and payment plan" },
 };
 
 /** The learner's own values for the template, in one language. */
@@ -46,7 +47,9 @@ export function contractValues(app: AppLike, course: CourseLike, groupStart: Dat
   return {
     course: l === "hy" ? `${course.code} «${title}»` : l === "ru" ? `${course.code} «${title}»` : `${course.code} “${title}”`,
     hours: String(course.hours),
-    format: FORMAT[l][fmtKey],
+    format: fmtKey === "pro" && course.proMentorHours
+      ? { hy: `խմբակային (Pro՝ լրացուցիչ ${course.proMentorHours} ժամ մենթորությամբ)`, ru: `групповом (Pro, с дополнительными ${course.proMentorHours} ч наставничества)`, en: `group (Pro, with ${course.proMentorHours} additional hours of mentoring)` }[l]
+      : FORMAT[l][fmtKey],
     start: start ? date(start, l) : NO_START[l],
     price,
   };
@@ -67,6 +70,7 @@ export async function contractTemplate(): Promise<L10n> {
   const page = await getPage("contract");
   const out = { ...CONTRACT_TEMPLATE } as L10n;
   if (page) for (const l of locales) if (page.body[l]?.includes("{{")) out[l] = page.body[l];
+  for (const l of locales) out[l] = withProClauses(out[l], l); // Pro / diploma clauses (Dec 2026), added once if missing
   return out;
 }
 

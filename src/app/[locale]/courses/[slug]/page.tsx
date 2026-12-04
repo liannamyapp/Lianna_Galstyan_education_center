@@ -173,6 +173,16 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
               <Link href={`/${locale}/verify`} className="btn-soft">{t.course.howVerify}</Link>
             </div>
           </div>
+          {formats.includes("pro") && (
+            <>
+              <h3 id="diploma" className="mt-10 mb-5 font-serif text-[24px] font-bold text-navy-900">{t.course.diplomaTitle}</h3>
+              <div className="card flex flex-wrap items-center gap-8 p-7">
+                <Image src="/images/diploma-sample.webp" alt={t.course.diplomaSample} width={300} height={424} sizes="(max-width: 640px) 100vw, 300px"
+                  className="h-auto w-full max-w-[300px] flex-none rounded-lg shadow-[0_14px_40px_rgba(15,36,64,.18)]" />
+                <div className="min-w-0 flex-[1_1_280px]"><p className="m-0 text-[#3d4757]">{t.course.diplomaText}</p></div>
+              </div>
+            </>
+          )}
         </div>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
@@ -188,6 +198,7 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
             <p className="eyebrow">{t.course.documents}</p>
             <ul className="mt-2.5 mb-0 flex list-none flex-col gap-2 p-0 text-[14.5px]">
               <li><a href="#certificate">{t.course.certSample}</a></li>
+              {formats.includes("pro") && <li><a href="#diploma">{t.course.diplomaSample}</a></li>}
               <li><Link href={`/${locale}/p/contract`}>{t.footer.contract}</Link></li>
               <li><Link href={`/${locale}/p/refund`}>{t.footer.refund}</Link></li>
             </ul>

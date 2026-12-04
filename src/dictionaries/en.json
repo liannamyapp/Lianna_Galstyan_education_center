@@ -120,7 +120,10 @@
     "proWhatTitle": "What Pro adds",
     "currency": "Currency",
     "currencyNote": "Prices in other currencies are approximate. Payment is made in AMD at the rate on the day of payment.",
-    "fromPro": "Pro: {price} / month"
+    "fromPro": "Pro: {price} / month",
+    "diplomaSample": "Sample ALTA professional diploma",
+    "diplomaTitle": "After the Pro track: a professional diploma",
+    "diplomaText": "When you finish a Pro track you receive, in addition to the course certificate, an ALTA Academy professional diploma. It lists the academic hours and mentoring hours separately, along with your final project. The diploma is an ALTA Academy document and does not replace a state education document."
   },
   "enroll": {
     "title": "Enrolment and payment",
