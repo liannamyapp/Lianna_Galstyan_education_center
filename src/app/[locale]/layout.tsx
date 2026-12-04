@@ -7,6 +7,8 @@ import { Chat } from "@/components/chat/Chat";
 import { htmlLang, isLocale, locales, tr } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/seo";
+import { getRates } from "@/lib/rates";
+import { CurrencyProvider } from "@/components/Currency";
 
 export const viewport: Viewport = { themeColor: "#0f2440", width: "device-width", initialScale: 1 };
 
@@ -35,6 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const r = await getRates();
   return (
     <html lang={htmlLang[locale]}>
       <head>
@@ -43,10 +46,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         ))}
       </head>
       <body>
-        <Header locale={locale} />
-        <main id="main">{children}</main>
-        <Footer locale={locale} />
-        <Chat locale={locale} />
+        <CurrencyProvider rates={{ USD: r.USD, EUR: r.EUR, RUB: r.RUB }}>
+          <Header locale={locale} />
+          <main id="main">{children}</main>
+          <Footer locale={locale} />
+          <Chat locale={locale} />
+        </CurrencyProvider>
       </body>
     </html>
   );

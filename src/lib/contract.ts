@@ -7,6 +7,7 @@ import { locales, type Locale } from "@/lib/i18n";
 import { date, money } from "@/lib/format";
 import { CONTRACT_TEMPLATE } from "@/lib/contract-template";
 import { esc } from "@/lib/escape";
+import { priceOf } from "@/lib/pricing";
 
 export type { ContractSnapshotData as ContractSnapshot } from "@/lib/contract-types";
 
@@ -16,10 +17,10 @@ type AppLike = {
 };
 type CourseLike = { code: string; title: L10n; hours: number; months: number; priceMonthly: number; priceFull: number | null; priceIndividual: number; priceIndividualFull: number | null };
 
-const FORMAT: Record<Locale, { group: string; individual: string }> = {
-  hy: { group: "խմբակային", individual: "անհատական" },
-  ru: { group: "групповом", individual: "индивидуальном" },
-  en: { group: "group", individual: "individual" },
+const FORMAT: Record<Locale, { group: string; individual: string; pro: string }> = {
+  hy: { group: "խմբակային", individual: "անհատական", pro: "խմբակային (Pro՝ լրացուցիչ մենթորությամբ)" },
+  ru: { group: "групповом", individual: "индивидуальном", pro: "групповом (Pro, с дополнительным наставничеством)" },
+  en: { group: "group", individual: "individual", pro: "group (Pro, with additional mentoring)" },
 };
 const NO_START: Record<Locale, string> = { hy: "կողմերի համաձայնեցրած օրը", ru: "по согласованию сторон", en: "a date agreed by the parties" };
 
@@ -32,10 +33,11 @@ export const SAMPLE_BLANKS: Record<Locale, Record<string, string>> = {
 
 /** The learner's own values for the template, in one language. */
 export function contractValues(app: AppLike, course: CourseLike, groupStart: Date | string | null | undefined, l: Locale): Record<string, string> {
-  const individual = app.format === "individual";
-  const months = app.months ?? course.months;
-  const monthly = app.monthlyAmount ?? (individual ? course.priceIndividual : course.priceMonthly);
-  const full = app.fullAmount ?? (individual ? course.priceIndividualFull : course.priceFull);
+  const fmtKey = app.format === "individual" ? "individual" : app.format === "pro" ? "pro" : "group";
+  const p = priceOf(course, fmtKey);
+  const months = app.months ?? p.months;
+  const monthly = app.monthlyAmount ?? p.monthly;
+  const full = app.fullAmount ?? p.full;
   const start = groupStart ?? app.startDate;
   const title = course.title[l] || course.title.hy;
   const price = app.plan === "full" && full
@@ -44,7 +46,7 @@ export function contractValues(app: AppLike, course: CourseLike, groupStart: Dat
   return {
     course: l === "hy" ? `${course.code} «${title}»` : l === "ru" ? `${course.code} «${title}»` : `${course.code} “${title}”`,
     hours: String(course.hours),
-    format: FORMAT[l][individual ? "individual" : "group"],
+    format: FORMAT[l][fmtKey],
     start: start ? date(start, l) : NO_START[l],
     price,
   };

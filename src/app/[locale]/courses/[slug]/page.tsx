@@ -6,7 +6,9 @@ import { notFound } from "next/navigation";
 import { getDict, tr, trList, fmt, type Locale } from "@/lib/i18n";
 import { getCourse, getCourses } from "@/lib/data";
 import { getSettings } from "@/lib/settings";
-import { money, date } from "@/lib/format";
+import { date } from "@/lib/format";
+import { FULL_PAYMENT_DISCOUNT, formatsOf, priceOf, type Format } from "@/lib/pricing";
+import { CurrencySwitch, Price, PriceText } from "@/components/Currency";
 import { Icon } from "@/components/Icon";
 import { JsonLd, pageMeta, siteUrl } from "@/lib/seo";
 
@@ -38,10 +40,7 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
     "@context": "https://schema.org", "@type": "Course", name: tr(c.title, locale), description: tr(c.summary, locale), courseCode: c.code,
     provider: { "@type": "EducationalOrganization", name: tr(st.site.name, locale), url: siteUrl() },
     inLanguage: ["hy", "ru", "en"], timeRequired: `PT${c.hours}H`,
-    offers: [
-      { "@type": "Offer", name: t.format.group, price: c.priceMonthly, priceCurrency: "AMD", category: "Paid", availability: "https://schema.org/InStock", url: `${siteUrl()}/${locale}/courses/${c.slug}` },
-      { "@type": "Offer", name: t.format.individual, price: c.priceIndividual, priceCurrency: "AMD", category: "Paid", availability: "https://schema.org/InStock", url: `${siteUrl()}/${locale}/enroll/${c.slug}?format=individual` },
-    ],
+    offers: formatsOf(c).map((f) => ({ "@type": "Offer", name: t.format[f], price: priceOf(c, f).monthly, priceCurrency: "AMD", category: "Paid", availability: "https://schema.org/InStock", url: `${siteUrl()}/${locale}/enroll/${c.slug}${f === "group" ? "" : `?format=${f}`}` })),
     hasCourseInstance: { "@type": "CourseInstance", courseMode: "Online", courseWorkload: `PT${c.hours}H`, ...(g ? { startDate: new Date(g.startDate).toISOString().slice(0, 10) } : {}), instructor: { "@type": "Person", name: tr(st.instructor.name, locale) } },
   };
   const crumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
@@ -50,6 +49,12 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
     { "@type": "ListItem", position: 3, name: tr(c.title, locale) },
   ] };
   const outcomes = trList(c.outcomes, locale);
+  const formats = formatsOf(c);
+  const proOnly = formats.length === 1 && formats[0] === "pro";
+  const pct = Math.round(FULL_PAYMENT_DISCOUNT * 100);
+  const proFeatures = trList(c.proFeatures, locale);
+  const points: Record<Format, readonly string[]> = { group: t.format.groupPoints, individual: t.format.individualPoints, pro: t.format.proPoints };
+  const enrollHref = (f: Format) => `/${locale}/enroll/${c.slug}${f === "group" ? "" : `?format=${f}`}`;
   return (
     <>
       <JsonLd data={courseLd} /><JsonLd data={crumbs} />
@@ -72,19 +77,17 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
             </div>
             <aside className="card w-full max-w-[400px] min-w-0 flex-[0_1_380px] p-7 text-ink shadow-[0_30px_70px_rgba(0,0,0,.35)]">
               <p className="m-0 text-[13px] text-muted">{t.course.price}</p>
-              <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,130px),1fr))] gap-2.5">
-                <a href="#format" className="rounded-2xl border-2 border-navy-800 bg-[#f3f6fa] p-3.5 no-underline">
-                  <span className="block text-[12.5px] font-semibold text-navy-800">{t.format.group}</span>
-                  <span className="block font-serif text-[clamp(19px,5.4vw,22px)] font-bold whitespace-nowrap text-navy-900">{money(c.priceMonthly, locale)}</span>
-                  <span className="text-[12.5px] text-muted">{t.course.perMonth}</span>
-                </a>
-                <a href="#format" className="rounded-2xl border border-[#e3d3a8] bg-[#fbf7ec] p-3.5 no-underline">
-                  <span className="block text-[12.5px] font-semibold break-words text-gold-700">{t.format.individual}</span>
-                  <span className="block font-serif text-[clamp(19px,5.4vw,22px)] font-bold whitespace-nowrap text-navy-900">{money(c.priceIndividual, locale)}</span>
-                  <span className="text-[12.5px] text-muted">{t.course.perMonth}</span>
-                </a>
+              <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,110px),1fr))] gap-2.5">
+                {formats.map((f, i) => (
+                  <a key={f} href="#format" className={`rounded-2xl p-3.5 no-underline ${i === 0 ? "border-2 border-navy-800 bg-[#f3f6fa]" : "border border-[#e3d3a8] bg-[#fbf7ec]"}`}>
+                    <span className={`block text-[12.5px] font-semibold break-words ${i === 0 ? "text-navy-800" : "text-gold-700"}`}>{f === "pro" ? t.format.proShort : t.format[f]}</span>
+                    <span className="block font-serif text-[clamp(18px,5vw,21px)] font-bold whitespace-nowrap text-navy-900"><Price amd={priceOf(c, f).monthly} locale={locale} /></span>
+                    <span className="text-[12.5px] text-muted">{t.course.perMonth}</span>
+                  </a>
+                ))}
               </div>
-              {c.priceFull ? <p className="mt-3 mb-0 text-[13.5px] text-muted">{fmt(t.course.orFull, { price: money(c.priceFull, locale) })} · {t.format.group}</p> : null}
+              <p className="mt-3 mb-0 text-[13.5px] text-muted"><PriceText tpl={t.course.total} amd={priceOf(c, formats[0]).total} locale={locale} /> · <PriceText tpl={t.course.fullDiscount} amd={priceOf(c, formats[0]).full} locale={locale} vars={{ pct }} /></p>
+              <CurrencySwitch label={t.course.currency} note={t.course.currencyNote} className="mt-3" />
               <dl className="my-5 flex flex-col gap-2.5 border-t border-[#eee7d8] pt-4 text-[14px]">
                 {g ? (
                   <>
@@ -94,7 +97,7 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
                   </>
                 ) : <div><dt className="sr-only">{t.course.start}</dt><dd className="m-0 text-muted">{t.course.tbaGroup}</dd></div>}
               </dl>
-              <Link href={`/${locale}/enroll/${c.slug}`} className="btn-navy w-full">{onlinePay ? t.course.enrollPay : t.nav.register}</Link>
+              <Link href={enrollHref(formats[0])} className="btn-navy w-full">{onlinePay ? t.course.enrollPay : t.nav.register}</Link>
               <p className="mt-3 mb-0 text-center text-[12.5px] text-muted">{t.course.trial}{payBrands ? ` · ${payBrands}` : ""}</p>
             </aside>
           </div>
@@ -130,21 +133,35 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
           )}
 
           <p id="format" className="eyebrow mt-14">{t.format.title}</p>
-          <h2 className="h-section mt-2 mb-2">{t.format.compareTitle}</h2>
-          <p className="mb-6 text-muted">{t.format.compareText}</p>
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))]">
-            {([["group", c.priceMonthly, c.priceFull, t.format.groupPoints], ["individual", c.priceIndividual, c.priceIndividualFull, t.format.individualPoints]] as const).map(([f, m, full, pts]) => (
-              <div key={f} className={`card flex flex-col p-7 ${f === "individual" ? "border-[#e3d3a8] bg-[#fffdf7]" : ""}`}>
-                <p className={`m-0 text-[13px] font-semibold tracking-[0.12em] uppercase ${f === "individual" ? "text-gold-700" : "text-navy-800"}`}>{t.format[f]}</p>
-                <p className="mt-2 mb-0 flex items-baseline gap-2"><span className="font-serif text-[30px] font-bold text-navy-900">{money(m, locale)}</span><span className="text-muted">{t.course.perMonth}</span></p>
-                {full ? <p className="m-0 text-[13.5px] text-muted">{fmt(t.course.orFull, { price: money(full, locale) })}</p> : null}
-                <ul className="my-5 flex list-none flex-col gap-2.5 p-0 text-[15px]">
-                  {pts.map((x) => <li key={x} className="flex gap-2.5"><Icon name="check" size={18} className="mt-0.5 flex-none text-gold-700" strokeWidth={2.4} />{x}</li>)}
-                </ul>
-                <Link href={`/${locale}/enroll/${c.slug}${f === "individual" ? "?format=individual" : ""}`} className={`${f === "individual" ? "btn-gold" : "btn-navy"} mt-auto`}>{t.course.enroll}</Link>
-              </div>
-            ))}
+          <h2 className="h-section mt-2 mb-2">{proOnly ? t.course.proTitle : formats.includes("pro") ? t.format.compareTitleAll : t.format.compareTitle}</h2>
+          <p className="mb-6 text-muted">{proOnly ? t.format.proOnlyText : formats.includes("pro") ? `${t.format.compareText} ${t.format.compareTextPro}` : t.format.compareText}</p>
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+            {formats.map((f) => {
+              const p = priceOf(c, f);
+              const isPro = f === "pro";
+              const pts = isPro && proFeatures.length ? proFeatures : points[f];
+              return (
+                <div key={f} className={`card flex flex-col p-7 ${isPro ? "border-2 border-navy-800" : f === "individual" ? "border-[#e3d3a8] bg-[#fffdf7]" : ""}`}>
+                  <p className={`m-0 text-[13px] font-semibold tracking-[0.12em] uppercase ${f === "group" ? "text-navy-800" : "text-gold-700"}`}>{t.format[f]}</p>
+                  <p className="mt-2 mb-0 flex items-baseline gap-2"><span className="font-serif text-[30px] font-bold text-navy-900"><Price amd={p.monthly} locale={locale} /></span><span className="text-muted">{t.course.perMonth}</span></p>
+                  <p className="m-0 text-[13.5px] text-muted">{fmt(t.course.monthsN, { n: p.months })} · <PriceText tpl={t.course.total} amd={p.total} locale={locale} /></p>
+                  <p className="m-0 text-[13.5px] text-muted"><PriceText tpl={t.course.fullDiscount} amd={p.full} locale={locale} vars={{ pct }} /></p>
+                  {isPro && c.proMentorHours ? <p className="mt-2 mb-0 text-[14px] font-semibold text-gold-700">{c.hours} {t.course.hours} {fmt(t.course.mentorHours, { n: c.proMentorHours })}</p> : null}
+                  {isPro && proFeatures.length ? <p className="mt-4 mb-0 text-[13px] font-semibold text-navy-800">{t.course.proFeaturesTitle}</p> : null}
+                  <ul className="my-5 flex list-none flex-col gap-2.5 p-0 text-[15px]">
+                    {pts.map((x) => <li key={x} className="flex gap-2.5"><Icon name="check" size={18} className="mt-0.5 flex-none text-gold-700" strokeWidth={2.4} />{x}</li>)}
+                  </ul>
+                  {isPro && proFeatures.length ? (
+                    <ul className="mt-0 mb-5 flex list-none flex-col gap-2 border-t border-[#eee7d8] p-0 pt-4 text-[13.5px] text-muted">
+                      {t.format.proPoints.slice(0, 2).map((x) => <li key={x} className="flex gap-2"><Icon name="check" size={15} className="mt-0.5 flex-none text-navy-800" strokeWidth={2.4} />{x}</li>)}
+                    </ul>
+                  ) : null}
+                  <Link href={enrollHref(f)} className={`${isPro ? "btn-navy" : f === "individual" ? "btn-gold" : "btn-soft"} mt-auto`}>{t.course.enroll}</Link>
+                </div>
+              );
+            })}
           </div>
+          <CurrencySwitch label={t.course.currency} note={t.course.currencyNote} className="mt-5" />
 
           <p id="certificate" className="eyebrow mt-14">{t.course.certEyebrow}</p>
           <h2 className="h-section mt-2 mb-6">{t.course.certTitle}</h2>

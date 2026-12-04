@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { getApprovedReviews, getCourses, getDirections, getFaqs, getPosts, getReviewStats } from "@/lib/data";
 import { date, shortName } from "@/lib/format";
 import { CourseCard } from "@/components/CourseCard";
+import { CurrencySwitch } from "@/components/Currency";
 import { Icon } from "@/components/Icon";
 import { Stars } from "@/components/Stars";
 import { ActionForm } from "@/components/ActionForm";
@@ -30,7 +31,7 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
     getSettings(), getDirections(), getCourses(), getApprovedReviews(6), getReviewStats(), getFaqs(), getPosts(3),
   ]);
   const next = courses.map((c) => c.nextGroup).filter(Boolean).sort((a, b) => +a!.startDate - +b!.startDate)[0];
-  const featured = courses.filter((c) => c.featured).slice(0, 4);
+  const featured = courses.filter((c) => c.featured).slice(0, 6);
 
   const orgLd = {
     "@context": "https://schema.org", "@type": "EducationalOrganization",
@@ -139,7 +140,8 @@ export default async function Home({ params }: { params: Promise<{ locale: Local
       {featured.length > 0 && (
         <section className="container-x pt-24">
           <p className="eyebrow">{t.home.coursesEyebrow}</p>
-          <h2 className="h-section mt-2.5 mb-9">{t.home.coursesTitle}</h2>
+          <h2 className="h-section mt-2.5 mb-4">{t.home.coursesTitle}</h2>
+          <CurrencySwitch label={t.course.currency} note={t.course.currencyNote} className="mb-8" />
           <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))]">
             {featured.map((c) => <CourseCard key={c.id} c={c} locale={locale} />)}
           </div>

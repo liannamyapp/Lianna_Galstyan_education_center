@@ -75,6 +75,18 @@ export const courses = pgTable("courses", {
   priceIndividual: integer("price_individual").notNull().default(125000),
   priceIndividualFull: integer("price_individual_full"),
   months: integer("months").notNull().default(3), // number of monthly instalments
+  /** Pro track = the course + mentorship. No monthly Pro price → the course has no Pro track. */
+  proPriceMonthly: integer("pro_price_monthly"),
+  /** one-time Pro price; empty → monthly × months minus the full-payment discount */
+  proPriceFull: integer("pro_price_full"),
+  /** number of monthly Pro instalments (course + mentorship months) */
+  proMonths: integer("pro_months"),
+  /** mentorship hours added on top of the academic hours */
+  proMentorHours: integer("pro_mentor_hours"),
+  /** "what you will have at the end" list shown on the Pro card */
+  proFeatures: jsonb("pro_features").$type<L10nList>(),
+  /** offered only as a Pro track (no plain group / individual format) */
+  proOnly: boolean("pro_only").notNull().default(false),
   minAge: integer("min_age").notNull().default(16),
   imageUrl: text("image_url"),
   certificateUrl: text("certificate_url"),

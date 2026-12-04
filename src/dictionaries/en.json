@@ -109,7 +109,18 @@
     "fullProgramNote": "The full programme is provided after the contract is signed.",
     "theoryPractice": "theory: {t}, practice: {p}",
     "allCourses": "All courses",
-    "level": "Level"
+    "level": "Level",
+    "total": "total {price}",
+    "fullDiscount": "paid at once: {price} (−{pct}%)",
+    "mentorHours": "+{n} h of mentoring",
+    "monthsN": "{n} months",
+    "proTitle": "Pro track",
+    "proFeaturesTitle": "By the end you will have",
+    "proBadge": "Pro",
+    "proWhatTitle": "What Pro adds",
+    "currency": "Currency",
+    "currencyNote": "Prices in other currencies are approximate. Payment is made in AMD at the rate on the day of payment.",
+    "fromPro": "Pro: {price} / month"
   },
   "enroll": {
     "title": "Enrolment and payment",
@@ -353,7 +364,8 @@
     "contacts": "Contact",
     "tin": "TIN",
     "legal": "Legal details",
-    "address": "Address"
+    "address": "Address",
+    "paySoon": "Online payment coming soon"
   },
   "common": {
     "back": "Back",
@@ -446,7 +458,20 @@
     "compareTitle": "Group or individual",
     "compareText": "Choose the format that suits you — the programme, certificate and final project are the same.",
     "individualSchedule": "We'll agree the schedule individually",
-    "from": "from"
+    "from": "from",
+    "pro": "Pro (with mentoring)",
+    "proShort": "Pro",
+    "proNote": "Course + mentoring, final project and portfolio",
+    "proPoints": [
+      "All group lessons",
+      "One-to-one mentoring and code review",
+      "Final project on a real task",
+      "Portfolio, CV and interview preparation",
+      "ALTA professional diploma"
+    ],
+    "compareTitleAll": "Choose your format",
+    "compareTextPro": "Pro includes the same course and adds months of mentoring, so you finish with a working project and a portfolio.",
+    "proOnlyText": "This programme is offered only as a Pro track: lessons, mentoring and a final project."
   },
   "billing": {
     "schedule": "Payment schedule",

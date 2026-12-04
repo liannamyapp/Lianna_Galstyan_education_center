@@ -38,7 +38,8 @@ const _getDirections = unstable_cache(
   () => safe(async () => {
     const dirs = await db.select().from(s.directions).where(eq(s.directions.published, true)).orderBy(asc(s.directions.order));
     const stats = await db.select({ d: s.courses.directionId, n: sql<number>`count(*)::int`, h: sql<number>`coalesce(sum(${s.courses.hours}),0)::int`, age: sql<number>`coalesce(min(${s.courses.minAge}),16)::int` })
-      .from(s.courses).where(eq(s.courses.published, true)).groupBy(s.courses.directionId);
+      // composite tracks (code ending in "-PRO", e.g. Full-stack Pro) repeat other courses' hours, so they are not counted
+      .from(s.courses).where(and(eq(s.courses.published, true), sql`${s.courses.code} not like '%-PRO'`)).groupBy(s.courses.directionId);
     const sm = new Map(stats.map((x) => [x.d, x]));
     return dirs.map((d) => ({ ...d, courseCount: sm.get(d.id)?.n ?? 0, totalHours: sm.get(d.id)?.h ?? 0, minAge: sm.get(d.id)?.age ?? 16 }));
   }, []),

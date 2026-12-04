@@ -7,7 +7,9 @@ import { getDict, tr, fmt, type Locale } from "@/lib/i18n";
 import { getCourse } from "@/lib/data";
 import { getCurrentUser } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
-import { money, date } from "@/lib/format";
+import { date } from "@/lib/format";
+import { FULL_PAYMENT_DISCOUNT, formatsOf, normalizeFormat, priceOf, type Format } from "@/lib/pricing";
+import { CurrencySwitch, Price, PriceText } from "@/components/Currency";
 import { ameriaEnabled, idramEnabled, testPaymentsAllowed } from "@/lib/payments";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -26,10 +28,20 @@ const radio = "flex cursor-pointer gap-3 rounded-2xl border border-[#d9d0bd] p-4
 
 export default async function Enroll({ params, searchParams }: { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<{ format?: string }> }) {
   const { locale, slug } = await params;
-  const indiv = (await searchParams).format === "individual";
+  const asked = (await searchParams).format;
   const t = getDict(locale);
   const [c, user, st] = await Promise.all([getCourse(slug), getCurrentUser(), getSettings()]);
   if (!c) notFound();
+  const formats = formatsOf(c);
+  const chosen = normalizeFormat(c, asked);
+  const pct = Math.round(FULL_PAYMENT_DISCOUNT * 100);
+  const note: Record<Format, string> = { group: t.format.groupNote, individual: t.format.individualNote, pro: t.format.proNote };
+  // Tailwind needs literal class names: show a price line only while its format is selected
+  const onlyWhen: Record<Format, string> = {
+    group: "hidden group-has-[#fmt-group:checked]/enroll:inline",
+    individual: "hidden group-has-[#fmt-individual:checked]/enroll:inline",
+    pro: "hidden group-has-[#fmt-pro:checked]/enroll:inline",
+  };
   const card = st.payments.card && (ameriaEnabled() || testPaymentsAllowed(user?.role));
   const idram = st.payments.idram && (idramEnabled() || testPaymentsAllowed(user?.role));
   const steps = [t.enroll.stepCourse, t.enroll.stepData, t.enroll.stepDone];
@@ -77,9 +89,11 @@ export default async function Enroll({ params, searchParams }: { params: Promise
             <fieldset className="m-0 border-0 p-0">
               <legend className="mb-3 font-bold text-navy-900">{t.format.title}</legend>
               <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]">
-                <label className={radio}><input id="fmt-grp" type="radio" name="format" value="group" defaultChecked={!indiv} className="mt-1 accent-navy-800" /><span><b className="text-navy-900">{t.format.group}</b> · <span className="text-navy-800">{money(c.priceMonthly, locale)} {t.course.perMonth}</span><br /><span className="text-[13.5px] text-muted">{t.format.groupNote}</span></span></label>
-                <label className={radio}><input id="fmt-ind" type="radio" name="format" value="individual" defaultChecked={indiv} className="mt-1 accent-navy-800" /><span><b className="text-navy-900">{t.format.individual}</b> · <span className="text-navy-800">{money(c.priceIndividual, locale)} {t.course.perMonth}</span><br /><span className="text-[13.5px] text-muted">{t.format.individualNote}</span></span></label>
+                {formats.map((f) => (
+                  <label key={f} className={radio}><input id={`fmt-${f}`} type="radio" name="format" value={f} defaultChecked={f === chosen} className="mt-1 accent-navy-800" /><span><b className="text-navy-900">{t.format[f]}</b> · <span className="text-navy-800"><Price amd={priceOf(c, f).monthly} locale={locale} /> {t.course.perMonth}</span><br /><span className="text-[13.5px] text-muted">{note[f]}</span></span></label>
+                ))}
               </div>
+              <CurrencySwitch label={t.course.currency} note={t.course.currencyNote} className="mt-3" />
             </fieldset>
 
             <fieldset className="m-0 flex flex-col gap-3.5 border-0 p-0">
@@ -88,8 +102,8 @@ export default async function Enroll({ params, searchParams }: { params: Promise
                 <label className="label flex-[1_1_240px]">{t.auth.name}<input name="name" required minLength={2} defaultValue={user.name} autoComplete="name" className="input" /></label>
                 <label className="label flex-[1_1_240px]">{t.auth.phone}<input name="phone" type="tel" defaultValue={user.phone ?? ""} autoComplete="tel" placeholder="+374" className="input" /></label>
               </div>
-              <p className="m-0 hidden rounded-xl bg-ivory px-4 py-3 text-[14px] text-muted group-has-[#fmt-ind:checked]/enroll:block">{t.format.individualSchedule}</p>
-              <label className="label group-has-[#fmt-ind:checked]/enroll:hidden">{t.enroll.group}
+              <p className="m-0 hidden rounded-xl bg-ivory px-4 py-3 text-[14px] text-muted group-has-[#fmt-individual:checked]/enroll:block">{t.format.individualSchedule}</p>
+              <label className="label group-has-[#fmt-individual:checked]/enroll:hidden">{t.enroll.group}
                 <select name="groupId" className="input">
                   {c.groups.length ? c.groups.map((g) => <option key={g.id} value={g.id}>{date(g.startDate, locale)} · {tr(g.schedule, locale)}</option>) : <option value="">{t.enroll.noGroup}</option>}
                 </select>
@@ -101,11 +115,9 @@ export default async function Enroll({ params, searchParams }: { params: Promise
               <legend className="mb-3 font-bold text-navy-900">{t.enroll.planTitle}</legend>
               <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]">
                 <label className={radio}><input type="radio" name="plan" value="monthly" defaultChecked className="mt-1 accent-navy-800" /><span><b className="text-navy-900">{t.enroll.monthly}</b><br />
-                  <span className="text-[14px] text-muted group-has-[#fmt-ind:checked]/enroll:hidden">{fmt(t.enroll.monthlyNote, { price: money(c.priceMonthly, locale) })} × {c.months}</span>
-                  <span className="hidden text-[14px] text-muted group-has-[#fmt-ind:checked]/enroll:inline">{fmt(t.enroll.monthlyNote, { price: money(c.priceIndividual, locale) })} × {c.months}</span></span></label>
-                {c.priceFull ? <label className={`${radio} ${c.priceIndividualFull ? "" : "group-has-[#fmt-ind:checked]/enroll:hidden"}`}><input type="radio" name="plan" value="full" className="mt-1 accent-navy-800" /><span><b className="text-navy-900">{t.enroll.full}</b><br />
-                  <span className="text-[14px] text-muted group-has-[#fmt-ind:checked]/enroll:hidden">{fmt(t.enroll.fullNote, { price: money(c.priceFull, locale) })}</span>
-                  {c.priceIndividualFull ? <span className="hidden text-[14px] text-muted group-has-[#fmt-ind:checked]/enroll:inline">{fmt(t.enroll.fullNote, { price: money(c.priceIndividualFull, locale) })}</span> : null}</span></label> : null}
+                  {formats.map((f) => <span key={f} className={`text-[14px] text-muted ${onlyWhen[f]}`}><PriceText tpl={t.enroll.monthlyNote} amd={priceOf(c, f).monthly} locale={locale} /> × {priceOf(c, f).months}</span>)}</span></label>
+                <label className={radio}><input type="radio" name="plan" value="full" className="mt-1 accent-navy-800" /><span><b className="text-navy-900">{t.enroll.full}</b> <span className="text-[13px] font-semibold text-gold-700">−{pct}%</span><br />
+                  {formats.map((f) => <span key={f} className={`text-[14px] text-muted ${onlyWhen[f]}`}><PriceText tpl={t.enroll.fullNote} amd={priceOf(c, f).full} locale={locale} /></span>)}</span></label>
               </div>
             </fieldset>
 
@@ -133,10 +145,10 @@ export default async function Enroll({ params, searchParams }: { params: Promise
                 <div><b className="text-navy-900">{tr(c.title, locale)}</b><div className="text-[13px] text-muted">{c.hours} {t.course.hours} · {c.weeks} {t.course.weeks}</div></div>
               </div>
               <dl className="m-0 flex flex-col gap-2 border-t border-[#eee7d8] pt-4 text-[14px]">
-                <div className="flex justify-between gap-3"><dt className="text-muted">{t.format.group} · {t.enroll.monthly}</dt><dd className="m-0 whitespace-nowrap">{money(c.priceMonthly, locale)}</dd></div>
-                {c.priceFull ? <div className="flex justify-between gap-3"><dt className="text-muted">{t.format.group} · {t.enroll.full}</dt><dd className="m-0 whitespace-nowrap">{money(c.priceFull, locale)}</dd></div> : null}
-                <div className="flex justify-between gap-3"><dt className="text-muted">{t.format.individual} · {t.enroll.monthly}</dt><dd className="m-0 whitespace-nowrap">{money(c.priceIndividual, locale)}</dd></div>
-                {c.priceIndividualFull ? <div className="flex justify-between gap-3"><dt className="text-muted">{t.format.individual} · {t.enroll.full}</dt><dd className="m-0 whitespace-nowrap">{money(c.priceIndividualFull, locale)}</dd></div> : null}
+                {formats.flatMap((f) => [
+                  <div key={`${f}-m`} className="flex justify-between gap-3"><dt className="text-muted">{f === "pro" ? t.format.proShort : t.format[f]} · {t.enroll.monthly}</dt><dd className="m-0 whitespace-nowrap"><Price amd={priceOf(c, f).monthly} locale={locale} /> × {priceOf(c, f).months}</dd></div>,
+                  <div key={`${f}-f`} className="flex justify-between gap-3"><dt className="text-muted">{f === "pro" ? t.format.proShort : t.format[f]} · {t.enroll.full} (−{pct}%)</dt><dd className="m-0 whitespace-nowrap"><Price amd={priceOf(c, f).full} locale={locale} /></dd></div>,
+                ])}
               </dl>
             </div>
             <div className="flex gap-3 rounded-[18px] border border-[#e3d3a8] bg-[#fbf7ec] p-5 text-[14px] text-[#5b4a22]"><Icon name="shield" className="mt-0.5 flex-none" />{t.enroll.trialNote}</div>

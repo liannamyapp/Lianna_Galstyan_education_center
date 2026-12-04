@@ -57,6 +57,19 @@ export default async function EditCourse({ params, searchParams }: { params: Pro
             <Field label="Նվազագույն տարիք"><input name="minAge" type="number" min={0} defaultValue={c?.minAge ?? 16} className="input" /></Field>
           </div>
         </AdminCard>
+        <AdminCard title="Pro ուղի (դասընթաց + մենթորություն)">
+          <p className="-mt-2 mb-4 text-[13.5px] text-muted">Թողեք «Pro՝ ամսական» դաշտը դատարկ, եթե այս դասընթացը Pro տարբերակ չունի։ Ամբողջ գինը դատարկ թողնելու դեպքում հաշվվում է ավտոմատ՝ ամսական × ամիսներ − 5%։ Նույնը գործում է խմբակային և անհատական ամբողջ գների համար։</p>
+          <div className="grid gap-4 md:grid-cols-4">
+            <Field label="Pro՝ ամսական (֏)"><input name="proPriceMonthly" type="number" min={0} defaultValue={c?.proPriceMonthly ?? ""} placeholder="65000" className="input" /></Field>
+            <Field label="Pro՝ ամբողջ գին (֏, ոչ պարտադիր)"><input name="proPriceFull" type="number" min={0} defaultValue={c?.proPriceFull ?? ""} className="input" /></Field>
+            <Field label="Pro՝ ամսական վճարումների քանակ"><input name="proMonths" type="number" min={1} max={24} defaultValue={c?.proMonths ?? ""} className="input" /></Field>
+            <Field label="Մենթորության ժամեր"><input name="proMentorHours" type="number" min={0} defaultValue={c?.proMentorHours ?? ""} className="input" /></Field>
+          </div>
+          <div className="mt-4 flex flex-col gap-4">
+            <L10nInput name="proFeatures" label="Pro-ի ավարտին ունկնդիրը կունենա (յուրաքանչյուրը նոր տողով, ոչ պարտադիր)" value={listToText(c?.proFeatures ?? undefined)} textarea rows={4} />
+            <Check name="proOnly" label="Առաջարկել միայն Pro ձևաչափով (առանց խմբակային և անհատական տարբերակի)" defaultChecked={c?.proOnly ?? false} />
+          </div>
+        </AdminCard>
         <AdminCard title="Ծրագիր">
           <div className="flex flex-col gap-4">
             <ModulesEditor initial={(c?.modules ?? []).map((m) => ({ code: m.code, hours: m.hours, hy: m.title.hy, ru: m.title.ru, en: m.title.en }))} />

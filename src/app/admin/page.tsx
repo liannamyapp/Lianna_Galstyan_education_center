@@ -97,7 +97,7 @@ export default async function Dashboard() {
             return (
               <tr key={a.id} className="border-t border-[#eee7d8] text-[14px]">
                 <td className="py-3 pr-3"><b>{a.user.name}</b><br /><span className="text-muted">{a.user.phone ?? a.user.email}</span></td>
-                <td className="py-3 pr-3 font-mono text-[13px]">{a.course.code} · {a.format === "individual" ? "անհատ." : "խումբ"}</td>
+                <td className="py-3 pr-3 font-mono text-[13px]">{a.course.code} · {a.format === "individual" ? "անհատ." : a.format === "pro" ? "Pro" : "խումբ"}</td>
                 <td className="py-3 pr-3">{money(b.next!.amount)}<br /><span className="text-muted">{b.next!.index + 1}/{b.months} · {dateShort(b.next!.due)}</span></td>
                 <td className="py-3"><span className={`chip font-semibold ${d < -cfg.graceDays ? "bg-[#8a2f1d] text-white" : d <= 0 ? "bg-[#fbefeb] text-[#8a2f1d]" : d <= cfg.reminderDays ? "bg-[#fbf2dd] text-[#7a5a12]" : "bg-[#e3f1e6] text-[#1f5f33]"}`}>{d > 0 ? `${d} օրից` : d === 0 ? "այսօր" : `ուշացում ${-d} օր`}</span></td>
               </tr>

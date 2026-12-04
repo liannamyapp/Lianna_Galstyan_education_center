@@ -1,11 +1,12 @@
 /** Payment schedule logic: pure functions, usable on the server anywhere. */
+import { monthsFor, priceOf, type PriceSource } from "./pricing";
 export type BillingConfig = { reminderDays: number; graceDays: number };
 export type PayLike = { status: string; paidAt: Date | string | null; amount: number };
 export type AppLike = {
   plan: string; format: string; status: string;
   monthlyAmount: number | null; fullAmount: number | null; months: number | null; startDate: Date | string | null;
 };
-export type CourseLike = { priceMonthly: number; priceFull: number | null; priceIndividual: number; priceIndividualFull: number | null; months: number };
+export type CourseLike = PriceSource;
 export type Instalment = { index: number; due: Date | null; amount: number; paid: boolean; paidAt: Date | null };
 export type BillingState = "unpaid" | "upcoming" | "soon" | "due" | "overdue" | "done";
 export type Billing = {
@@ -29,14 +30,13 @@ export function addMonths(d: Date | string, n: number) {
 
 /** Prices for a format, as offered today (used at enrollment, then locked on the application). */
 export function priceFor(course: CourseLike, format: string) {
-  return format === "individual"
-    ? { monthly: course.priceIndividual, full: course.priceIndividualFull }
-    : { monthly: course.priceMonthly, full: course.priceFull };
+  const p = priceOf(course, format);
+  return { monthly: p.monthly, full: p.full, months: p.months };
 }
 
 export function billing(app: AppLike, course: CourseLike, groupStart: Date | string | null | undefined, pays: PayLike[], cfg: BillingConfig, now = new Date()): Billing {
   const price = priceFor(course, app.format);
-  const months = Math.max(1, app.months ?? course.months);
+  const months = Math.max(1, app.months ?? monthsFor(course, app.format));
   const monthly = app.monthlyAmount ?? price.monthly;
   const paid = pays.filter((p) => p.status === "PAID").sort((a, b) => +new Date(a.paidAt ?? 0) - +new Date(b.paidAt ?? 0));
   const paidTotal = paid.reduce((s, p) => s + p.amount, 0);

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { db, s } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { getDict, tr, fmt, type Locale } from "@/lib/i18n";
+import { getDict, tr, fmt, formatLabel, type Locale } from "@/lib/i18n";
 import { date } from "@/lib/format";
 import { billing } from "@/lib/billing";
 import { getSettings } from "@/lib/settings";
@@ -38,7 +38,7 @@ export default async function Lessons({ params, searchParams }: { params: Promis
       <Link href={`/${locale}/account`} className="text-[14px] font-semibold no-underline">← {t.lessons.back}</Link>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">{app.course.code} · {app.format === "individual" ? t.format.individual : t.format.group}</p>
+          <p className="eyebrow">{app.course.code} · {formatLabel(t, app.format)}</p>
           <h1 className="mt-1 font-serif text-[30px] font-bold text-navy-900">{t.lessons.title} · {tr(app.course.title, locale)}</h1>
         </div>
         {allowed && <span className="chip bg-sand text-navy-800">{fmt(t.lessons.count, { n: list.length })}</span>}

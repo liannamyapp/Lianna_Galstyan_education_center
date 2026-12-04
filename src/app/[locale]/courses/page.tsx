@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getDict, tr, type Locale } from "@/lib/i18n";
 import { getCourses, getDirections } from "@/lib/data";
 import { CourseCard } from "@/components/CourseCard";
+import { CurrencySwitch } from "@/components/Currency";
 import { pageMeta } from "@/lib/seo";
 
 export const revalidate = 600;
@@ -37,6 +38,7 @@ export default async function Courses({ params, searchParams }: { params: Promis
             ))}
           </nav>
         )}
+        <CurrencySwitch label={t.course.currency} note={t.course.currencyNote} className="mb-6" />
         <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))]">
           {list.map((c) => <CourseCard key={c.id} c={c} locale={locale} level={2} />)}
         </div>

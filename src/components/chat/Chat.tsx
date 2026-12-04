@@ -1,6 +1,7 @@
 import { getCourses, getFaqs } from "@/lib/data";
 import { getDict, tr, type Locale } from "@/lib/i18n";
 import { money } from "@/lib/format";
+import { formatsOf, priceOf } from "@/lib/pricing";
 import type { QuickAnswer } from "./ChatWidget";
 import { ChatLazy } from "./ChatLazy";
 
@@ -14,7 +15,15 @@ export async function Chat({ locale }: { locale: Locale }) {
   if (courses.length) {
     quick.push({
       q: t.courses,
-      a: courses.map((c) => `${c.code} · ${tr(c.title, locale)} — ${money(c.priceMonthly, locale)} / ${t.perMonth} × ${c.months} ${t.months}; ${t.individual}${locale === "hy" ? "՝" : ":"} ${money(c.priceIndividual, locale)} / ${t.perMonth}`).join("\n\n"),
+      a: courses.map((c) => {
+        const sep = locale === "hy" ? "՝" : ":";
+        const parts = formatsOf(c).map((f) => {
+          const p = priceOf(c, f);
+          const name = f === "group" ? "" : `${f === "pro" ? "Pro" : t.individual}${sep} `;
+          return `${name}${money(p.monthly, locale)} / ${t.perMonth} × ${p.months} ${t.months}`;
+        });
+        return `${c.code} · ${tr(c.title, locale)} — ${parts.join("; ")}`;
+      }).join("\n\n"),
       link: { href: `/${locale}/courses`, label: t.allCourses },
     });
   }

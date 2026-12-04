@@ -7,6 +7,7 @@ import { CONTRACT_TEMPLATE } from "../src/lib/contract-template";
 import MODULE_OUTCOMES from "./module-outcomes.json";
 
 const L = (hy: string, ru: string, en: string) => ({ hy, ru, en });
+const LL = (hy: string[], ru: string[], en: string[]) => ({ hy, ru, en });
 const LEGACY_TITLES: Record<string, string> = {
   "frontend:Մ2": "CSS, Flexbox, Grid և ադապտիվ դիզայն", "frontend:Մ5": "Git, GitHub և մշակողի գործիքներ", "frontend:Մ6": "React",
   "backend-nodejs:Մ1": "Node.js-ի հիմունքներ", "backend-nodejs:Մ2": "Express և REST API", "backend-nodejs:Մ3": "Տվյալների բազաներ՝ SQL և PostgreSQL",
@@ -451,6 +452,87 @@ async function main() {
     ] as const;
     await db.insert(s.faqs).values(faqs.map(([question, answer], i) => ({ question, answer, order: i })));
     console.log("✓ faq");
+  }
+
+  // Dec 4, 2026 — Pro tracks (course + mentorship), 5% full-payment discount everywhere, AI courses only as Pro (+15 000 ֏/month),
+  // and the 10-month Full-stack Pro track (ՖՎԾ-01 + ԲՎԾ-01 + 4 months of mentoring). Runs once; later admin edits are kept.
+  {
+    const FLAG = "pro_tracks_2026_12_04";
+    const [done] = await db.select().from(s.settings).where(eq(s.settings.key, FLAG)).limit(1);
+    if (!done) {
+      // one-time prices left empty = monthly × months − 5% (see src/lib/pricing.ts)
+      await db.update(s.courses).set({ priceFull: null, priceIndividualFull: null });
+      const PRO: Record<string, { months: number; mentor: number; only?: boolean; plus?: number; features?: ReturnType<typeof LL> }> = {
+        frontend: { months: 7, mentor: 112 },
+        "backend-nodejs": { months: 6, mentor: 112 },
+        "ai-for-everyone": { months: 2, mentor: 16, only: true, plus: 15000, features: LL(
+          ["Ձեր աշխատանքի կամ առօրյայի 2–3 ավտոմատացված առաջադրանք", "Անձնական AI գործիքակազմ և prompt-ների գրադարան", "Ավարտական մինի-նախագիծ մենթորի հետ", "Դասընթացից հետո 1 ամիս աջակցություն"],
+          ["2–3 автоматизированные задачи из вашей работы или жизни", "Личный набор AI-инструментов и библиотека промптов", "Выпускной мини-проект с наставником", "1 месяц поддержки после курса"],
+          ["2–3 automated tasks from your work or daily life", "Your own AI toolkit and prompt library", "A final mini-project with a mentor", "1 month of support after the course"]) },
+        "ai-for-business": { months: 3, mentor: 24, only: true, plus: 15000, features: LL(
+          ["Ձեր բիզնեսի համար աշխատող լուծում՝ օրինակ WhatsApp չատ-բոտ", "AI-ով կազմված կոնտենտ պլան և գովազդային տեքստեր", "Հաճախորդների հարցերի ավտոմատ պատասխաններ", "Դասընթացից հետո 1 ամիս աջակցություն"],
+          ["Работающее решение для вашего бизнеса — например, чат-бот в WhatsApp", "Контент-план и рекламные тексты, созданные с AI", "Автоответы на вопросы клиентов", "1 месяц поддержки после курса"],
+          ["A working solution for your business, e.g. a WhatsApp chatbot", "A content plan and ad copy made with AI", "Automatic answers to customer questions", "1 month of support after the course"]) },
+        "ai-for-developers": { months: 4, mentor: 32, only: true, plus: 15000, features: LL(
+          ["Գործարկված վեբ հավելված՝ AI ֆունկցիայով (չատ-բոտ, փաստաթղթերով որոնում)", "Նախագիծը GitHub-ում՝ պորտֆոլիոյի համար", "Կոդի անհատական վերանայում մենթորի հետ", "Դասընթացից հետո 1 ամիս աջակցություն"],
+          ["Запущенное веб-приложение с AI-функцией (чат-бот, поиск по документам)", "Проект на GitHub для портфолио", "Индивидуальный code review с наставником", "1 месяц поддержки после курса"],
+          ["A deployed web app with an AI feature (chatbot, document search)", "The project on GitHub for your portfolio", "One-to-one code review with a mentor", "1 month of support after the course"]) },
+      };
+      for (const [slug, v] of Object.entries(PRO)) {
+        const [row] = await db.select().from(s.courses).where(eq(s.courses.slug, slug)).limit(1);
+        if (!row) continue;
+        await db.update(s.courses).set({
+          proPriceMonthly: v.plus ? row.priceMonthly + v.plus : 65000, proMonths: v.months, proMentorHours: v.mentor,
+          proOnly: Boolean(v.only), ...(v.features ? { proFeatures: v.features } : {}), ...(v.only ? { featured: true } : {}),
+        }).where(eq(s.courses.id, row.id));
+      }
+      const [fs] = await db.select({ id: s.courses.id }).from(s.courses).where(eq(s.courses.slug, "full-stack-pro")).limit(1);
+      if (!fs) {
+        const [fsc] = await db.insert(s.courses).values({
+          slug: "full-stack-pro", code: "ՖՍԾ-PRO", directionId: dir.id, order: 0, featured: true, published: true,
+          hours: 144, theoryHours: 42, practiceHours: 102, weeks: 43, lessonsPerWeek: 3, minAge: 16,
+          priceMonthly: 65000, priceIndividual: 125000, months: 10,
+          proPriceMonthly: 65000, proMonths: 10, proMentorHours: 136, proOnly: true,
+          title: L("Full-stack ծրագրավորում Pro", "Full-stack разработка Pro", "Full-stack Development Pro"),
+          summary: L("10 ամսվա մասնագիտական ուղի՝ ֆրոնթենդ և բեքենդ դասընթացներ, ապա 4 ամիս մենթորություն, ավարտական նախագիծ և պորտֆոլիո։", "10-месячный профессиональный трек: фронтенд и бэкенд, затем 4 месяца наставничества, выпускной проект и портфолио.", "A 10-month professional track: frontend and backend courses, then 4 months of mentoring, a final project and a portfolio."),
+          description: L(
+            "Ուղին բաղկացած է երկու դասընթացից, որոնք անցնում են իրար հետևից՝ ՖՎԾ-01 «Ֆրոնթենդ վեբ ծրագրավորում» (84 ակադ. ժամ) և ԲՎԾ-01 «Բեքենդ ծրագրավորում Node.js-ով» (60 ակադ. ժամ)։ Դրանից հետո 4 ամիս աշխատում եք մենթորի հետ՝ ստեղծում եք ամբողջական full-stack նախագիծ, կատարում իրական առաջադրանքներ, պատրաստում պորտֆոլիո և անցնում հարցազրույցների պատրաստություն։\n\nՅուրաքանչյուր դասընթացի ավարտին տրվում է առանձին վկայական, իսկ ամբողջ ուղու ավարտին՝ ALTA Academy-ի մասնագիտական դիպլոմ։",
+            "Трек состоит из двух курсов, которые идут друг за другом: ՖՎԾ-01 «Фронтенд веб-разработка» (84 ак. часа) и ԲՎԾ-01 «Бэкенд-разработка на Node.js» (60 ак. часов). Затем 4 месяца вы работаете с наставником: делаете полный full-stack проект, выполняете реальные задачи, собираете портфолио и готовитесь к собеседованиям.\n\nПо окончании каждого курса выдаётся отдельный сертификат, а по окончании всего трека — профессиональный диплом ALTA Academy.",
+            "The track is two courses taken one after the other: ՖՎԾ-01 Frontend Web Development (84 academic hours) and ԲՎԾ-01 Backend Development with Node.js (60 academic hours). Then you spend 4 months with a mentor: building a complete full-stack project, doing real tasks, putting together a portfolio and preparing for interviews.\n\nEach course ends with its own certificate, and the whole track with an ALTA Academy professional diploma."),
+          level: L("Սկսնակների համար", "Для начинающих", "Beginner"),
+          outcomes: LL(
+            ["Ստեղծել ադապտիվ ինտերֆեյսներ React-ով", "Գրել սերվերային API Node.js-ով և աշխատել տվյալների բազաների հետ", "Հրապարակել ամբողջական full-stack հավելված", "Աշխատել Git-ով թիմում և անցնել կոդի վերանայում", "Ներկայացնել պորտֆոլիո և պատրաստ լինել հարցազրույցների"],
+            ["Создавать адаптивные интерфейсы на React", "Писать серверные API на Node.js и работать с базами данных", "Публиковать полноценное full-stack приложение", "Работать с Git в команде и проходить code review", "Представить портфолио и быть готовым к собеседованиям"],
+            ["Build responsive interfaces with React", "Write server APIs with Node.js and work with databases", "Deploy a complete full-stack application", "Work with Git in a team and go through code review", "Present a portfolio and be ready for interviews"]),
+          proFeatures: LL(
+            ["Ամբողջական full-stack նախագիծ՝ հրապարակված և GitHub-ում", "Պորտֆոլիո, CV և հարցազրույցների պատրաստություն", "Երկու դասընթացի վկայականներ և ALTA-ի մասնագիտական դիպլոմ", "Պրակտիկայի հնարավորություն գործընկեր ընկերություններում"],
+            ["Полный full-stack проект — опубликованный и на GitHub", "Портфолио, резюме и подготовка к собеседованиям", "Сертификаты двух курсов и профессиональный диплом ALTA", "Возможность стажировки в компаниях-партнёрах"],
+            ["A complete full-stack project, deployed and on GitHub", "Portfolio, CV and interview preparation", "Certificates for both courses and an ALTA professional diploma", "Internship opportunities with partner companies"]),
+          requirements: L("Նախնական գիտելիք պետք չէ, սկսում ենք զրոյից։", "Предварительные знания не нужны — начинаем с нуля.", "No prior knowledge needed — we start from zero."),
+          endorsement: "Ուղին ներառում է ՖՎԾ-01 և ԲՎԾ-01 դասընթացները (ներկայացված են ՀՀ ԿԳՄՍՆ երաշխավորման) և 4 ամիս մենթորություն, որը լրացուցիչ ծառայություն է։",
+          certificateUrl: "/images/certificate-sample.webp",
+        }).returning();
+        await db.insert(s.courseModules).values([
+          { courseId: fsc.id, code: "ՖՎԾ-01", hours: 84, title: L("Ֆրոնթենդ վեբ ծրագրավորում", "Фронтенд веб-разработка", "Frontend Web Development"), order: 0 },
+          { courseId: fsc.id, code: "ԲՎԾ-01", hours: 60, title: L("Բեքենդ ծրագրավորում Node.js-ով", "Бэкенд-разработка на Node.js", "Backend Development with Node.js"), order: 1 },
+        ]);
+        await db.update(s.courses).set({ order: sql`${s.courses.order} + 1` }).where(sql`${s.courses.slug} <> 'full-stack-pro'`);
+        console.log("✓ course Full-stack Pro");
+      }
+      const faqCount = (await db.select({ id: s.faqs.id }).from(s.faqs)).length;
+      await db.insert(s.faqs).values([
+        { order: faqCount, question: L("Ինչո՞ւ է Full-stack Pro ուղին 10 ամիս", "Почему трек Full-stack Pro длится 10 месяцев?", "Why does the Full-stack Pro track take 10 months?"), answer: L(
+          "Ուղին բաղկացած է երկու դասընթացից (ֆրոնթենդ և բեքենդ), որոնք միասին տևում են մոտ 6 ամիս, և 4 ամիս մենթորությունից։ Դասընթացները տալիս են գիտելիքը, իսկ մենթորության ընթացքում ստեղծում եք իրական նախագիծ ու պորտֆոլիո, որպեսզի ավարտեք որպես աշխատանքի պատրաստ մասնագետ։",
+          "Трек состоит из двух курсов (фронтенд и бэкенд), которые вместе длятся около 6 месяцев, и 4 месяцев наставничества. Курсы дают знания, а за время наставничества вы делаете реальный проект и портфолио, чтобы закончить готовым к работе специалистом.",
+          "The track is two courses (frontend and backend) that together take about 6 months, plus 4 months of mentoring. The courses give you the knowledge; during mentoring you build a real project and portfolio, so you finish ready for a job.") },
+        { order: faqCount + 1, question: L("Ի՞նչ տարբերություն կա դասընթացի և Pro ուղու միջև", "Чем курс отличается от Pro-трека?", "What is the difference between a course and a Pro track?"), answer: L(
+          "Pro ուղին ներառում է նույն դասընթացը և դրան ավելացնում մենթորության ամիսներ՝ անհատական հանդիպումներ, կոդի վերանայում, ավարտական նախագիծ, պորտֆոլիո և հարցազրույցների պատրաստություն։ Դասընթացի համար տրվում է վկայական, իսկ Pro ուղու ավարտին՝ նաև ALTA-ի մասնագիտական դիպլոմ։ Ամբողջ գումարը միանգամից վճարելու դեպքում գործում է 5% զեղչ։",
+          "Pro-трек включает тот же курс и добавляет месяцы наставничества: индивидуальные встречи, code review, выпускной проект, портфолио и подготовку к собеседованиям. За курс выдаётся сертификат, а по окончании Pro-трека — ещё и профессиональный диплом ALTA. При оплате всей суммы сразу действует скидка 5%.",
+          "A Pro track includes the same course and adds months of mentoring: one-to-one sessions, code review, a final project, a portfolio and interview preparation. The course gives a certificate; finishing the Pro track also gives an ALTA professional diploma. Paying the full amount at once gives a 5% discount.") },
+      ]);
+      await db.insert(s.settings).values({ key: FLAG, value: { at: new Date().toISOString() } });
+      console.log("✓ Pro tracks, 5% full-payment discount, Full-stack Pro");
+    }
   }
 
   const pages = [

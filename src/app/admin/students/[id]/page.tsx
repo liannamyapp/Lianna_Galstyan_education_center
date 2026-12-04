@@ -100,7 +100,7 @@ export default async function StudentCard({ params }: { params: Promise<{ id: st
                   <span className={`chip font-semibold ${badge[a.status] ?? ""}`}>{statusHy[a.status] ?? a.status}</span>
                 </div>
                 <p className="mt-1.5 mb-0 text-[13.5px] text-muted">
-                  {a.format === "individual" ? "Անհատական" : "Խմբային"}
+                  {a.format === "individual" ? "Անհատական" : a.format === "pro" ? "Pro (մենթորությամբ)" : "Խմբային"}
                   {a.group ? ` · Խումբ՝ ${dateShort(a.group.startDate)}` : a.startDate ? ` · Սկիզբ՝ ${dateShort(a.startDate)}` : ""}
                   {a.status === "PAID" ? ` · Դասեր՝ ${a.lessonsDone}/${total}` : ""}
                 </p>

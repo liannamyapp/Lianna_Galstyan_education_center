@@ -37,3 +37,8 @@ export function trList(v: Partial<L10nList> | null | undefined, locale: string):
 export function fmt(s: string, vars: Record<string, string | number>) {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 }
+
+/** Learner-facing name of a study format: group / individual / Pro. */
+export function formatLabel(t: Dict, format: string | null | undefined): string {
+  return format === "individual" ? t.format.individual : format === "pro" ? t.format.pro : t.format.group;
+}

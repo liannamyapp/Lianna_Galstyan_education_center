@@ -17,6 +17,8 @@ import { emailHtml, sendMail } from "@/lib/mail";
 import { notifyAdminWhatsApp } from "@/lib/whatsapp";
 import { getSettings } from "@/lib/settings";
 import { billing, priceFor } from "@/lib/billing";
+import { normalizeFormat } from "@/lib/pricing";
+import { formatLabel } from "@/lib/i18n";
 import type { ActionResult } from "@/components/ActionForm";
 import { siteUrl } from "@/lib/seo";
 import { after } from "next/server";
@@ -197,11 +199,11 @@ export async function enrollAction(_: ActionResult, fd: FormData): Promise<Actio
   if (!sess) redirect(`/${l}/login?next=/${l}/enroll/${str(fd, "slug")}`);
   const [course] = await db.select().from(s.courses).where(and(eq(s.courses.id, str(fd, "courseId")), eq(s.courses.published, true))).limit(1);
   if (!course) return { error: t.common.error };
-  const format = str(fd, "format") === "individual" ? "individual" : "group";
+  const format = normalizeFormat(course, str(fd, "format"));
   const price = priceFor(course, format);
   const plan = str(fd, "plan") === "full" && price.full ? "full" : "monthly";
-  const groupId = format === "group" ? str(fd, "groupId") || null : null;
-  const locked = { format, plan, monthlyAmount: price.monthly, fullAmount: price.full, months: course.months };
+  const groupId = format !== "individual" ? str(fd, "groupId") || null : null; // Pro learners study in a group too
+  const locked = { format, plan, monthlyAmount: price.monthly, fullAmount: price.full, months: price.months };
   const phone = str(fd, "phone"), name = str(fd, "name");
   if (name.length >= 2) await db.update(s.users).set({ name, phone: phone || null }).where(eq(s.users.id, sess.uid));
 
@@ -213,7 +215,7 @@ export async function enrollAction(_: ActionResult, fd: FormData): Promise<Actio
     const st = await getSettings();
     const title = tr(course.title, l);
     await notifyStudent(u, t.mail.appSubject, [fmt(t.mail.appBody, { course: title })], { label: t.mail.openAccount, url: `${siteUrl()}/${l}/account` });
-    await sendMail(st.adminEmail, `Նոր հայտ՝ ${course.code}`, emailHtml("Նոր հայտ", [`${u.name} · ${u.email} · ${u.phone ?? ""}`, `${course.code} · ${tr(course.title, "hy")} · ${format === "individual" ? "ԱՆՀԱՏԱԿԱՆ" : "խմբակային"} · ${plan === "full" ? "ամբողջությամբ" : "ամսական"}`], { label: "Բացել հայտերը", url: `${siteUrl()}/admin/applications` }));
+    await sendMail(st.adminEmail, `Նոր հայտ՝ ${course.code}`, emailHtml("Նոր հայտ", [`${u.name} · ${u.email} · ${u.phone ?? ""}`, `${course.code} · ${tr(course.title, "hy")} · ${format === "individual" ? "ԱՆՀԱՏԱԿԱՆ" : format === "pro" ? "PRO (մենթորությամբ)" : "խմբակային"} · ${plan === "full" ? "ամբողջությամբ" : "ամսական"}`], { label: "Բացել հայտերը", url: `${siteUrl()}/admin/applications` }));
     await notifyAdminWhatsApp(`Նոր հայտ՝ ${course.code} · ${u.name} · ${u.phone ?? u.email}`);
     const utm = await readUtm();
     after(() => captureLead({ userId: u.id, name: u.name, email: u.email, phone: u.phone, locale: l, source: "site_enroll", courseId: course.id, format, message: str(fd, "note") || null, utm }, { notify: false }).then(() => syncLeadForUser(u.id)));
@@ -221,7 +223,7 @@ export async function enrollAction(_: ActionResult, fd: FormData): Promise<Actio
     return { error: fmt(t.enroll.alreadyBody, { course: tr(course.title, l) }) }; // already applied: no second application
   } else if (!app.contractNo) {
     // not paid yet: the learner may still change format, plan or group at today's prices
-    [app] = await db.update(s.applications).set({ groupId: format === "group" ? groupId ?? app.groupId : null, ...locked }).where(eq(s.applications.id, app.id)).returning();
+    [app] = await db.update(s.applications).set({ groupId: format !== "individual" ? groupId ?? app.groupId : null, ...locked }).where(eq(s.applications.id, app.id)).returning();
   }
 
   const method = str(fd, "method");
@@ -233,7 +235,7 @@ export async function enrollAction(_: ActionResult, fd: FormData): Promise<Actio
   const b = billing(app, course, null, pays, st.payments);
   if (!b.next) redirect(`/${l}/account`);
   const m = method === "idram" ? "IDRAM" : "CARD";
-  const fmtName = app.format === "individual" ? t.format.individual : t.format.group;
+  const fmtName = formatLabel(t, app.format);
   const [pay] = await db.insert(s.payments).values({
     userId: sess.uid, applicationId: app.id, amount: b.next.amount, method: m,
     description: `${course.code} · ${tr(course.title, l)} · ${fmtName} · ${b.plan === "full" ? t.enroll.full : fmt(t.billing.instalment, { i: b.next.index + 1, n: b.months })}`,
@@ -255,7 +257,7 @@ export async function payNextAction(fd: FormData) {
   const b = billing(app, app.course, app.group?.startDate, app.payments, st.payments);
   if (!b.next) redirect(`/${l}/account`);
   const t = getDict(l);
-  const fmtName = app.format === "individual" ? t.format.individual : t.format.group;
+  const fmtName = formatLabel(t, app.format);
   const [pay] = await db.insert(s.payments).values({
     userId: sess.uid, applicationId: app.id, amount: b.next.amount, method: str(fd, "method") === "idram" ? "IDRAM" : "CARD",
     description: `${app.course.code} · ${tr(app.course.title, l)} · ${fmtName} · ${b.plan === "full" ? t.enroll.full : fmt(t.billing.instalment, { i: b.next.index + 1, n: b.months })}`,
@@ -316,7 +318,7 @@ export async function signContractAction(_: ActionResult, fd: FormData): Promise
     const st = await getSettings();
     const b = billing(app, app.course, app.group?.startDate, app.payments, st.payments);
     if (b.next) {
-      const fmtName = app.format === "individual" ? t.format.individual : t.format.group;
+      const fmtName = formatLabel(t, app.format);
       const [pay] = await db.insert(s.payments).values({
         userId: sess.uid, applicationId: app.id, amount: b.next.amount, method: method === "idram" ? "IDRAM" : "CARD",
         description: `${app.course.code} · ${tr(app.course.title, l)} · ${fmtName} · ${b.plan === "full" ? t.enroll.full : fmt(t.billing.instalment, { i: b.next.index + 1, n: b.months })}`,

@@ -57,7 +57,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-2 p-5 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-[200px] flex-1"><b className="text-navy-900">{a.user.name}</b><br /><span className="text-[13px] text-muted">{a.user.email} · {a.user.phone ?? "—"}</span></span>
                 <span className="font-mono text-[13px]">{a.course.code}</span>
-                <span className={`chip font-semibold ${a.format === "individual" ? "bg-[#fbf2dd] text-[#7a5a12]" : "bg-[#e6eef8] text-navy-800"}`}>{a.format === "individual" ? "Անհատական" : "Խմբակային"}</span>
+                <span className={`chip font-semibold ${a.format === "individual" ? "bg-[#fbf2dd] text-[#7a5a12]" : "bg-[#e6eef8] text-navy-800"}`}>{a.format === "individual" ? "Անհատական" : a.format === "pro" ? "Pro" : "Խմբակային"}</span>
                 <span className="text-[13px] text-muted">{a.plan === "full" ? "Ամբողջ" : `Ամսական · ${b.paidCount}/${b.months}`} · վճարված {money(paid)}</span>
                 {a.status === "PAID" && <span className={`chip font-semibold ${stateCls[b.state]}`}>{stateHy[b.state]}{b.next?.due && b.state !== "done" ? ` · ${dateShort(b.next.due)}` : ""}</span>}
                 <span className="text-[13px] text-muted">{dateShort(a.createdAt)}</span>
