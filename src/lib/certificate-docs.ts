@@ -80,6 +80,9 @@ const A4 = `
 .seal{width:30mm;height:30mm}
 .sig{position:relative;border-top:.25mm solid #555;width:74mm;padding-top:1mm;font-size:8.6pt;color:#333}
 .sig img.sg{position:absolute;left:16mm;bottom:100%;height:15mm;width:auto;margin-bottom:-2mm}
+.sigs{display:flex;gap:7mm}
+.sigs .sig{width:50mm;text-align:center}
+.sigs .sig img.sg{left:50%;transform:translateX(-50%)}
 .note{position:absolute;left:0;right:0;bottom:-12mm;font-size:8.2pt;font-style:italic;color:#555}
 .meta{font-size:9.4pt;color:#333}
 .v{color:#17375e;font-weight:700}
@@ -116,7 +119,7 @@ const dots = (n = 3) => "…".repeat(n);
 function certificateHy(d: CertData) {
   const c = d.course; const end = isoToDate(c.endorsementDate);
   return `<section class="page"><img class="bg" src="/cert/bg-a4.svg" alt="">
-<div class="c"><div class="org"><b>ԱՆՀԱՏ ՁԵՌՆԱՐԿԱՏԵՐ ԳԱԼՍՏՅԱՆ ԼԻԱՆՆԱ ԱՐՍԵՆԻ</b><br>ՀՎՀՀ 58229843 · ք. Երևան</div>
+<div class="c"><div class="org"><b>ALTA ACADEMY</b><br>ՀՎՀՀ 58229843 · ք. Երևան</div>
 <div class="title">ՎԿԱՅԱԿԱՆ</div><div class="rule"></div>
 <div class="num">№ <span class="v">${esc(d.number)}</span></div>
 <p>Տրվում է</p><div class="name">${esc(d.holderName)}</div><div class="lbl">(անուն, ազգանուն, հայրանուն) · ՀԾՀ՝ ……………………………</div>
@@ -125,14 +128,14 @@ function certificateHy(d: CertData) {
 <p>(որակիչ՝ <b>${esc(c.code)}</b>) լրացուցիչ (ոչ ֆորմալ) կրթական մոդուլային ծրագիրը՝<br><b>${c.hours} ակադեմիական ժամ</b> ծավալով (տեսական՝ ${c.theoryHours}, գործնական՝ ${c.practiceHours}),<br>և ձեռք է բերել ներդիրում նշված ուսումնառության արդյունքները։</p>
 <p class="meta">Ծրագիրը երաշխավորված է ՀՀ կրթության, գիտության, մշակույթի և սպորտի<br>նախարարի ${end ? hyDate(end) : "«……» …………… 20…… թ."} № ${c.endorsementNo ? esc(c.endorsementNo) : "………"} հրամանով։</p>
 <p class="meta">Գրանցման համար՝ <span class="v">${esc(d.number)}</span><br>Տրման ամսաթիվ՝ <span class="v">${hyDate(d.issuedAt)}</span> · ք. Երևան</p>
-<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Դասավանդող, անհատ ձեռնարկատեր<br><b>Լ. Ա. Գալստյան</b></div></div>
+<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sigs"><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Տնօրեն<br><b>Լ. Գալստյան</b></div><div class="sig">Գործադիր տնօրեն<br><b>Ա. Հովհաննիսյան</b></div></div></div>
 <div class="note">Վկայականն առանց ներդիրի անվավեր է։</div></div></section>`;
 }
 
 function certificateEn(d: CertData) {
   const c = d.course; const end = isoToDate(c.endorsementDate);
   return `<section class="page"><img class="bg" src="/cert/bg-a4.svg" alt="">
-<div class="c"><div class="org"><b>INDIVIDUAL ENTREPRENEUR LIANNA GALSTYAN</b><br>Tax ID 58229843</div>
+<div class="c"><div class="org"><b>ALTA ACADEMY</b><br>Tax ID 58229843 · Yerevan</div>
 <div class="title">CERTIFICATE</div><div class="rule"></div>
 <div class="num">No. <span class="v">${esc(d.number)}</span></div>
 <p>This is to certify that</p><div class="name">${esc(d.holderNameEn)}</div><div class="lbl">(full name) · Personal ID No. ……………………………</div>
@@ -141,7 +144,7 @@ function certificateEn(d: CertData) {
 <p>(code <b>${esc(c.code)}</b>) supplementary (non-formal) modular education program<br>of <b>${c.hours} academic hours</b> (theory ${c.theoryHours}, practice ${c.practiceHours}),<br>and has achieved the learning outcomes listed in the supplement.</p>
 <p class="meta">The program is endorsed by Order No. ${c.endorsementNo ? esc(c.endorsementNo) : "………"} of ${end ? enDate(end) : "…………………… 20……"}<br>of the Minister of Education, Science, Culture and Sport of the Republic of Armenia.</p>
 <p class="meta">Registration No. <span class="v">${esc(d.number)}</span><br>Date of issue: <span class="v">${enDate(d.issuedAt)}</span> · Yerevan</p>
-<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Instructor, Individual Entrepreneur<br><b>L. A. Galstyan</b></div></div>
+<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sigs"><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Director<br><b>L. Galstyan</b></div><div class="sig">Executive Director<br><b>A. Hovhannisyan</b></div></div></div>
 <div class="note">This certificate is not valid without the supplement.</div></div></section>`;
 }
 
