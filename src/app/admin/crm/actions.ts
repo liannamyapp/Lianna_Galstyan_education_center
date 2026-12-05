@@ -13,7 +13,7 @@ import { addTask, logActivity, normEmail, normPhone, recalcScore, render, setSta
 import { sendToLead } from "@/lib/crm/channels";
 import { onNewLead, runCrmDaily, sendTemplate, syncFromSite, templateVars } from "@/lib/crm/automations";
 import { getCrmSettings, saveCrmSettings } from "@/lib/crm/config";
-import { ensureWebhooks } from "@/lib/crm/setup";
+import { ensureWebhooks, saveState } from "@/lib/crm/setup";
 
 const ok = (message = "Պահպանված է"): ActionResult => ({ ok: true, message });
 const fail = (e: unknown): ActionResult => ({ error: e instanceof Error ? e.message : "Սխալ" });
@@ -223,6 +223,30 @@ export async function importFromSite(_: ActionResult): Promise<ActionResult> {
     const { created } = await syncFromSite();
     refresh();
     return ok(`Համաժամեցված է։ Նոր լիդեր՝ ${created}`);
+  } catch (e) { return fail(e); }
+}
+
+/** Deletes every lead, activity, task and campaign (test data). Templates, settings and channel connections stay. */
+export async function resetCrm(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  if (str(fd, "confirm").trim().toUpperCase() !== "ԶՐՈՅԱՑՆԵԼ") return { error: "Հաստատելու համար դաշտում գրեք՝ ԶՐՈՅԱՑՆԵԼ" };
+  try {
+    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.leads);
+    await db.update(s.chatThreads).set({ leadId: null });
+    await db.delete(s.crmTasks);
+    await db.delete(s.leadActivities);
+    await db.delete(s.leads);
+    await db.delete(s.crmCampaigns);
+    if (bool(fd, "siteData")) {
+      await db.delete(s.messages);
+      await db.delete(s.subscribers);
+      await db.delete(s.chatThreads);
+    }
+    // existing site records will not be re-imported by the daily sync
+    await saveState({ imported: new Date().toISOString(), resetAt: new Date().toISOString() });
+    refresh();
+    revalidatePath("/admin", "layout");
+    return ok(`CRM-ը զրոյացված է։ Ջնջված լիդեր՝ ${n}`);
   } catch (e) { return fail(e); }
 }
 

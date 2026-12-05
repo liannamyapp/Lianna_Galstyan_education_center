@@ -135,25 +135,30 @@ export async function syncLeadForUser(userId: string) {
 export async function syncFromSite() {
   await ensureDefaultTemplates();
   let created = 0;
+  // After a CRM reset, records that existed before it (test data) are not imported again.
+  const { getCrmState } = await import("./setup");
+  const resetAt = (await getCrmState()).resetAt;
+  const after = (d: Date) => !resetAt || d.getTime() > new Date(resetAt).getTime();
   const known = await db.select({ userId: s.leads.userId, email: s.leads.email }).from(s.leads);
   const users = new Set(known.map((k) => k.userId).filter(Boolean));
   const emails = new Set(known.map((k) => k.email).filter(Boolean));
 
   const students = await db.select().from(s.users).where(eq(s.users.role, "STUDENT"));
   for (const u of students) {
+    if (!after(u.createdAt) && !users.has(u.id)) continue;
     await syncLeadForUser(u.id);
     if (!users.has(u.id)) { created++; emails.add(u.email); }
   }
   const msgs = await db.select().from(s.messages).orderBy(asc(s.messages.createdAt));
   for (const m of msgs) {
-    if (emails.has(m.email.toLowerCase())) continue;
+    if (emails.has(m.email.toLowerCase()) || !after(m.createdAt)) continue;
     const { lead } = await upsertLead({ name: m.name, email: m.email, phone: m.phone, locale: m.locale, source: "site_contact", message: m.message, channel: "site", createdAt: m.createdAt, imported: true });
     if (m.handled) await advanceStage(lead.id, "CONTACTED");
     emails.add(m.email.toLowerCase()); created++;
   }
   const subs = await db.select().from(s.subscribers);
   for (const x of subs) {
-    if (emails.has(x.email)) continue;
+    if (emails.has(x.email) || !after(x.createdAt)) continue;
     await upsertLead({ name: x.email.split("@")[0], email: x.email, locale: x.locale, source: "site_subscribe", tags: ["բաժանորդ"], createdAt: x.createdAt, imported: true });
     emails.add(x.email); created++;
   }

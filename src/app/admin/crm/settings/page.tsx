@@ -4,7 +4,7 @@ import { AdminCard, Check, PageHead } from "@/components/admin/fields";
 import { getCrmSettings } from "@/lib/crm/config";
 import { channelStatus, telegramStartLink } from "@/lib/crm/channels";
 import { siteUrl } from "@/lib/seo";
-import { connectWebhooks, importFromSite, runAutomationsNow, saveCrm } from "../actions";
+import { connectWebhooks, importFromSite, resetCrm, runAutomationsNow, saveCrm } from "../actions";
 import { crmSecret, getCrmState } from "@/lib/crm/setup";
 import { greenApiAccount } from "@/lib/whatsapp";
 import { getSettings } from "@/lib/settings";
@@ -82,6 +82,15 @@ export default async function CrmSettings() {
                 <SubmitButton className="btn-soft min-h-11" pendingText="Աշխատում է…">Գործարկել</SubmitButton>
               </ActionForm>
             </div>
+          </AdminCard>
+
+          <AdminCard title="Զրոյացնել CRM-ը">
+            <ActionForm action={resetCrm} className="grid gap-3">
+              <p className="m-0 text-[14px]">Ջնջում է <b>բոլոր</b> լիդերը, նրանց պատմությունը, առաջադրանքները և արշավները։ Ձևանմուշները, կարգավորումները և ալիքների միացումները մնում են։ Կայքում արդեն եղած գրանցվածները, «Կապ» նամակները և բաժանորդները այլևս չեն ներմուծվի. CRM-ը կսկսի միայն նոր դիմողներով։ <b>Գործողությունը հետ բերել հնարավոր չէ։</b>{state.resetAt ? <> Վերջին զրոյացումը՝ {new Date(state.resetAt).toLocaleString("hy-AM", { timeZone: "Asia/Yerevan" })}։</> : null}</p>
+              <Check name="siteData" label="Ջնջել նաև «Կապ» նամակները, բաժանորդներին և կայքի չաթերը" />
+              <label className="label">Հաստատելու համար գրեք՝ ԶՐՈՅԱՑՆԵԼ<input name="confirm" autoComplete="off" className="input" /></label>
+              <div><SubmitButton className="btn-soft min-h-11 !text-[#9b1c1c]" pendingText="Զրոյացվում է…">Զրոյացնել CRM-ը</SubmitButton></div>
+            </ActionForm>
           </AdminCard>
 
           <AdminCard title="Կապի ալիքներ">

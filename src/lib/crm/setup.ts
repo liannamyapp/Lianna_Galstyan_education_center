@@ -17,13 +17,13 @@ export function crmSecret(name: "GREEN_API_WEBHOOK_TOKEN" | "TELEGRAM_WEBHOOK_SE
   return createHmac("sha256", base).update(`crm:${name}`).digest("hex").slice(0, 40);
 }
 
-type State = { imported?: string; greenApi?: string; telegram?: string; telegramUsername?: string };
+type State = { imported?: string; resetAt?: string; greenApi?: string; telegram?: string; telegramUsername?: string };
 
 export async function getCrmState(): Promise<State> {
   const [row] = await db.select().from(s.settings).where(eq(s.settings.key, "crm_state")).limit(1).catch(() => []);
   return (row?.value as State) ?? {};
 }
-async function saveState(patch: State) {
+export async function saveState(patch: State) {
   const v = { ...(await getCrmState()), ...patch };
   await db.insert(s.settings).values({ key: "crm_state", value: v }).onConflictDoUpdate({ target: s.settings.key, set: { value: v } });
   return v;
