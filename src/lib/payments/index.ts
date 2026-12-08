@@ -1,7 +1,8 @@
 import { nextContractNo } from "@/lib/contract";
 import { notifyStudent as tellStudent } from "@/lib/notify";
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { accrueForPayment, reverseForPayment } from "@/lib/referral";
 import { db, s } from "@/db";
 import { sendMail, emailHtml } from "@/lib/mail";
 import { notifyAdminWhatsApp } from "@/lib/whatsapp";
@@ -31,7 +32,10 @@ export async function anyOnlinePayment() {
 export async function markPaid(paymentId: string, providerRef?: string, providerData?: unknown) {
   const [p] = await db.select().from(s.payments).where(eq(s.payments.id, paymentId)).limit(1);
   if (!p || p.status === "PAID") return p;
-  await db.update(s.payments).set({ status: "PAID", paidAt: new Date(), providerRef: providerRef ?? p.providerRef, providerData: providerData ?? p.providerData }).where(eq(s.payments.id, p.id));
+  // atomic: two simultaneous bank notifications can never both pass (only one UPDATE matches a not-yet-paid row)
+  const [won] = await db.update(s.payments).set({ status: "PAID", paidAt: new Date(), providerRef: providerRef ?? p.providerRef, providerData: providerData ?? p.providerData })
+    .where(and(eq(s.payments.id, p.id), ne(s.payments.status, "PAID"))).returning({ id: s.payments.id });
+  if (!won) return p;
 
   let activated: { code: string; title: L10n } | null = null; // the course, when this payment activated the training
   if (p.applicationId) {
@@ -62,6 +66,7 @@ export async function markPaid(paymentId: string, providerRef?: string, provider
   await sendMail(st.adminEmail, `Վճարում՝ ${money(p.amount)}`, emailHtml("Ստացվել է վճարում", [`${u?.name ?? ""} · ${u?.email ?? ""}`, p.description, `Եղանակ՝ ${p.method}`], { label: "Ադմին", url: `${site}/admin/payments` }));
   await notifyAdminWhatsApp(`Նոր վճարում՝ ${money(p.amount)} · ${u?.name ?? ""} · ${p.description} · ${tr(st.site.name, "hy")}`);
   await syncLeadForUser(p.userId); // CRM: lead → WON + welcome message
+  await accrueForPayment(p.id); // referral programme: the inviter's bonus (waits until it is confirmed)
   return p;
 }
 
@@ -77,8 +82,10 @@ export async function markFailed(paymentId: string, providerData?: unknown, noti
 export async function markRefunded(paymentId: string) {
   const [p] = await db.select().from(s.payments).where(eq(s.payments.id, paymentId)).limit(1);
   if (!p || p.status !== "PAID") return p;
-  await db.update(s.payments).set({ status: "REFUNDED" }).where(eq(s.payments.id, p.id));
-  await notifyStudent(p, "refund");
+  const [won] = await db.update(s.payments).set({ status: "REFUNDED" }).where(and(eq(s.payments.id, p.id), eq(s.payments.status, "PAID"))).returning({ id: s.payments.id });
+  if (!won) return p;
+  await reverseForPayment(p.id); // referral programme: the inviter's bonus from this payment is cancelled / taken back
+  if (p.method !== "BONUS") await notifyStudent(p, "refund");
   return p;
 }
 

@@ -67,7 +67,7 @@ export default async function Account({ params, searchParams }: { params: Promis
     if (a.status === "INTERVIEW") return { done: 1, key: "INTERVIEW" } as const;
     return { done: 1, key: "NEW" } as const;
   };
-  const nav = [["overview", t.account.dashboard, "chart"], ["notifications", `${t.account.notifTitle}${unreadIds.length ? ` (${unreadIds.length})` : ""}`, "mail"], ["payments", t.account.payments, "card"], ["documents", t.account.documents, "file"], ["review", t.account.myReview, "star"], ["profile", t.account.profile, "users"], [`/${locale}/account/journal`, t.journal.title, "book"]];
+  const nav = [["overview", t.account.dashboard, "chart"], ["notifications", `${t.account.notifTitle}${unreadIds.length ? ` (${unreadIds.length})` : ""}`, "mail"], ["payments", t.account.payments, "card"], ["documents", t.account.documents, "file"], ["review", t.account.myReview, "star"], ["profile", t.account.profile, "users"], [`/${locale}/account/journal`, t.journal.title, "book"], ...(st.referral.enabled ? [[`/${locale}/account/referral`, t.referral.navLabel, "wallet"]] : [])];
 
   return (
     <div className="container-x flex flex-wrap items-start gap-7 pt-9">
@@ -88,6 +88,13 @@ export default async function Account({ params, searchParams }: { params: Promis
         {(payParam || signed || applied) && <ScrollToId id="overview" />}
         <section id="overview" className="scroll-mt-24">
           <h1 className="font-serif text-[clamp(26px,7vw,32px)] font-bold break-words text-navy-900">{fmt(t.account.welcome, { name: user.name.split(" ")[0] })}</h1>
+          {st.referral.enabled && (
+            <Link href={`/${locale}/account/referral`} className="mt-5 flex flex-wrap items-center gap-4 rounded-[18px] border border-gold-500/50 bg-gradient-to-r from-[#fdf7e9] to-white p-5 text-ink no-underline hover:border-gold-500">
+              <span className="flex size-11 flex-none items-center justify-center rounded-full bg-gold-500 text-navy-950"><Icon name="wallet" size={20} /></span>
+              <span className="min-w-0 flex-[1_1_240px]"><b className="block text-[15.5px] text-navy-900">{t.referral.cardTitle}</b><span className="text-[14px] text-muted">{fmt(t.referral.cardBody, { percent: st.referral.percent })}</span></span>
+              <span className="btn-navy min-h-11">{t.referral.cardCta}</span>
+            </Link>
+          )}
           {payParam === "offline" && (
             <div role="status" className="mt-5 rounded-[18px] border border-[#e3d3a8] bg-[#fbf7ec] p-5 text-[#4a3d1c]">
               <b className="mb-1 block text-[15.5px] text-navy-900">{t.account.payOfflineTitle}</b>

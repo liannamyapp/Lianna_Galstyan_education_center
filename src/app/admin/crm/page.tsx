@@ -26,7 +26,7 @@ export default async function CrmDashboard({ searchParams }: { searchParams: Pro
     // revenue from learners who came through the CRM, per lead source
     db.select({ source: s.leads.source, amount: sql<number>`coalesce(sum(${s.payments.amount}),0)::int` })
       .from(s.payments).innerJoin(s.leads, eq(s.leads.userId, s.payments.userId))
-      .where(and(eq(s.payments.status, "PAID"), gte(s.payments.paidAt, since))).groupBy(s.leads.source),
+      .where(and(eq(s.payments.status, "PAID"), gte(s.payments.paidAt, since), sql`${s.payments.method} <> 'BONUS'`)).groupBy(s.leads.source),
   ]);
 
   const total = period.length;

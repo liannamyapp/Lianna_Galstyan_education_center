@@ -13,6 +13,11 @@ export type SiteSettings = {
   payments: { card: boolean; idram: boolean; reminderDays: number; graceDays: number };
   /** e-journal: certificate thresholds in percent */
   journal: { attendanceMin: number; resultMin: number };
+  /** Referral programme ("Invite a friend"): percent of each real payment of an invited learner */
+  referral: {
+    enabled: boolean; percent: number; holdDays: number; minLessons: number;
+    minWithdraw: number; withdrawEnabled: boolean; withdrawEveryDays: number; monthlyCap: number;
+  };
   adminEmail: string;
 };
 
@@ -71,6 +76,7 @@ export const defaultSettings: SiteSettings = {
   },
   payments: { card: true, idram: true, reminderDays: 5, graceDays: 7 },
   journal: { attendanceMin: 80, resultMin: 60 },
+  referral: { enabled: true, percent: 2, holdDays: 14, minLessons: 4, minWithdraw: 5000, withdrawEnabled: true, withdrawEveryDays: 30, monthlyCap: 10 },
   adminEmail: "altaacademy666@gmail.com",
 };
 

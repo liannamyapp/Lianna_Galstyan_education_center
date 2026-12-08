@@ -13,7 +13,8 @@ const created = () => timestamp("created_at", { withTimezone: true }).notNull().
 export const roleEnum = pgEnum("role", ["STUDENT", "ADMIN"]);
 export const appStatusEnum = pgEnum("application_status", ["NEW", "INTERVIEW", "APPROVED", "REJECTED", "PAID", "CANCELLED"]);
 export const payStatusEnum = pgEnum("payment_status", ["PENDING", "PAID", "FAILED", "REFUNDED"]);
-export const payMethodEnum = pgEnum("payment_method", ["CARD", "IDRAM", "CASH", "TEST"]);
+/** BONUS = part of an instalment covered from the learner's referral balance (a discount, not money received) */
+export const payMethodEnum = pgEnum("payment_method", ["CARD", "IDRAM", "CASH", "TEST", "BONUS"]);
 export const reviewStatusEnum = pgEnum("review_status", ["PENDING", "APPROVED", "REJECTED"]);
 export const groupStatusEnum = pgEnum("group_status", ["OPEN", "FULL", "RUNNING", "FINISHED"]);
 
@@ -31,8 +32,19 @@ export const users = pgTable("users", {
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
   failedLogins: integer("failed_logins").notNull().default(0),
   loginLockedUntil: timestamp("login_locked_until", { withTimezone: true }),
+  /* ── Referral programme ── */
+  /** the learner's own invitation code (created once they become a paying learner) */
+  referralCode: text("referral_code"),
+  /** who invited this person: set once, before their first payment, never changed afterwards */
+  referredById: text("referred_by_id"),
+  referredAt: timestamp("referred_at", { withTimezone: true }),
+  /** fraud signals noticed when the invitation was attached (same device, same network …) */
+  referralFlags: jsonb("referral_flags").$type<string[]>().notNull().default([]),
+  /** random browser id (httpOnly cookie) and network hash seen at sign-up — only compared, never shown */
+  signupDevice: text("signup_device"),
+  signupIpHash: text("signup_ip_hash"),
   createdAt: created(),
-});
+}, (t) => [index("users_referred_by_idx").on(t.referredById), uniqueIndex("users_referral_code_idx").on(t.referralCode)]);
 
 export const tokens = pgTable("tokens", {
   id: id(),
@@ -454,6 +466,82 @@ export const grades = pgTable("grades", {
   comment: text("comment"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (t) => [uniqueIndex("grades_assessment_app_idx").on(t.assessmentId, t.applicationId), index("grades_app_idx").on(t.applicationId)]);
+
+/* ── Referral programme ───────────────────────────────────────────────
+   A bonus is earned from ONE real payment of an invited learner (a full-course payment is split into monthly parts).
+   PENDING → (hold period passed, enough lessons attended, payment not refunded) → AVAILABLE
+   HELD = frozen for a manual check (suspicion); CANCELLED = never counted; REVERSED = was available, then the payment was refunded. */
+export const bonusStatusEnum = pgEnum("referral_bonus_status", ["PENDING", "HELD", "AVAILABLE", "CANCELLED", "REVERSED"]);
+export const referralBonuses = pgTable("referral_bonuses", {
+  id: id(),
+  referrerId: text("referrer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  referredId: text("referred_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  paymentId: text("payment_id").notNull().references(() => payments.id, { onDelete: "cascade" }),
+  applicationId: text("application_id").references(() => applications.id, { onDelete: "set null" }),
+  /** 1 for a monthly payment; 1…N for the monthly parts of a full-course payment */
+  part: integer("part").notNull().default(1),
+  parts: integer("parts").notNull().default(1),
+  amount: integer("amount").notNull(),
+  percent: real("percent").notNull(),
+  status: bonusStatusEnum("status").notNull().default("PENDING"),
+  /** earliest moment it may become available */
+  unlockAt: timestamp("unlock_at", { withTimezone: true }).notNull(),
+  /** lessons the invited learner must have attended first (0 = no condition) */
+  minLessons: integer("min_lessons").notNull().default(0),
+  reason: text("reason"),
+  availableAt: timestamp("available_at", { withTimezone: true }),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+  createdAt: created(),
+}, (t) => [
+  uniqueIndex("referral_bonus_payment_part_idx").on(t.paymentId, t.part), // one bonus per payment part, whatever happens
+  index("referral_bonus_referrer_idx").on(t.referrerId, t.status),
+  index("referral_bonus_unlock_idx").on(t.status, t.unlockAt),
+]);
+
+/**
+ * Money leaving the balance (negative amounts) or a manual correction.
+ * APPLY = used to lower an instalment · WITHDRAW = paid out to a bank card · ADJUST = admin correction (±)
+ * Status: CODE = waiting for the e-mail code (expires) · PENDING = waiting for the academy · DONE · REJECTED (amount returns to the balance)
+ */
+export const referralMoves = pgTable("referral_moves", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  amount: integer("amount").notNull(),
+  status: text("status").notNull().default("PENDING"),
+  paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
+  /** withdrawal: holder name, last 4 digits (kept), full number encrypted (erased once paid or rejected) */
+  cardHolder: text("card_holder"),
+  cardLast4: text("card_last4"),
+  cardEnc: text("card_enc"),
+  codeHash: text("code_hash"),
+  codeTries: integer("code_tries").notNull().default(0),
+  codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+  note: text("note"),
+  adminNote: text("admin_note"),
+  processedBy: text("processed_by"),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  createdAt: created(),
+}, (t) => [index("referral_moves_user_idx").on(t.userId, t.createdAt), index("referral_moves_status_idx").on(t.kind, t.status)]);
+
+/** Who did what with money in the referral programme (never edited or deleted). */
+export const auditLog = pgTable("audit_log", {
+  id: id(),
+  actorId: text("actor_id"),
+  action: text("action").notNull(),
+  target: text("target"),
+  meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: created(),
+}, (t) => [index("audit_log_target_idx").on(t.target, t.createdAt)]);
+
+export const referralBonusesRel = relations(referralBonuses, ({ one }) => ({
+  referrer: one(users, { fields: [referralBonuses.referrerId], references: [users.id], relationName: "bonusReferrer" }),
+  referred: one(users, { fields: [referralBonuses.referredId], references: [users.id], relationName: "bonusReferred" }),
+  payment: one(payments, { fields: [referralBonuses.paymentId], references: [payments.id] }),
+}));
+export const referralMovesRel = relations(referralMoves, ({ one }) => ({
+  user: one(users, { fields: [referralMoves.userId], references: [users.id] }),
+}));
 
 export const leadsRel = relations(leads, ({ one, many }) => ({
   course: one(courses, { fields: [leads.courseId], references: [courses.id] }),

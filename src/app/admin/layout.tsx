@@ -17,6 +17,7 @@ const nav: [string, string, string][] = [
   ["/admin/applications", "Հայտեր", "file"],
   ["/admin/students", "Ունկնդիրներ", "users"],
   ["/admin/payments", "Վճարումներ", "card"],
+  ["/admin/referrals", "Ռեֆերալ ծրագիր", "wallet"],
   ["/admin/reviews", "Կարծիքներ", "star"],
   ["/admin/chats", "Չատեր", "chat"],
   ["/admin/messages", "Հաղորդագրություններ", "mail"],
@@ -38,7 +39,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const unreadChats = await db.select({ n: sql<number>`count(*)::int` }).from(s.chatThreads)
     .where(and(eq(s.chatThreads.status, "open"), gt(s.chatThreads.adminUnread, 0))).then((r) => r[0]?.n ?? 0).catch(() => 0);
   const [{ n: freshApps } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.applications).where(inArray(s.applications.status, ["NEW", "INTERVIEW"])).catch(() => []);
-  const items = nav.map(([href, label, icon]) => [href, href === "/admin/chats" && unreadChats ? `${label} (${unreadChats})` : href === "/admin/applications" && freshApps ? `${label} (${freshApps})` : label, icon] as [string, string, string]);
+  // open withdrawal requests and frozen bonuses need the admin's decision
+  const refTodo = await db.execute(sql`select ((select count(*) from referral_moves where status = 'PENDING') + (select count(*) from referral_bonuses where status = 'HELD'))::int as n`)
+    .then((r) => Number((r.rows[0] as { n?: number } | undefined)?.n ?? 0)).catch(() => 0);
+  const items = nav.map(([href, label, icon]) => [href, href === "/admin/chats" && unreadChats ? `${label} (${unreadChats})` : href === "/admin/applications" && freshApps ? `${label} (${freshApps})` : href === "/admin/referrals" && refTodo ? `${label} (${refTodo})` : label, icon] as [string, string, string]);
   return (
     <html lang="hy">
       <body className="bg-[#f3f1ec]">

@@ -9,6 +9,7 @@ import { notifyAdminWhatsApp, sendWhatsApp } from "@/lib/whatsapp";
 import { fmt, getDict, isLocale, tr } from "@/lib/i18n";
 import { date, money } from "@/lib/format";
 import { siteUrl } from "@/lib/seo";
+import { releaseDue } from "@/lib/referral";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
 
   const st = await getSettings();
   const site = siteUrl();
-  const report = { reminders: 0, due: 0, locked: 0, expired: 0, groups: 0 };
+  const report = { reminders: 0, due: 0, locked: 0, expired: 0, groups: 0, referral: 0 };
   const adminLines: string[] = [];
 
   const apps = await db.query.applications.findMany({
@@ -115,6 +116,12 @@ export async function GET(req: Request) {
     if (next !== g.status) { await db.update(s.groups).set({ status: next }).where(eq(s.groups.id, g.id)); report.groups++; }
   }
   if (report.groups) revalidateTag("content");
+
+  // referral programme: waiting bonuses whose time has come become available; expired withdrawal codes are closed
+  // (the encrypted card number of an unconfirmed request is erased)
+  report.referral = await releaseDue();
+  await db.update(s.referralMoves).set({ status: "REJECTED", note: "code expired", cardEnc: null, codeHash: null })
+    .where(and(eq(s.referralMoves.status, "CODE"), lt(s.referralMoves.codeExpiresAt, new Date())));
 
   if (adminLines.length) {
     await sendMail(st.adminEmail, `Ուշացած վճարումներ՝ ${adminLines.length}`, emailHtml("Ուշացած վճարումներ (մուտքը դադարեցված է)", adminLines, { label: "Բացել վճարումները", url: `${site}/admin/payments` }));
