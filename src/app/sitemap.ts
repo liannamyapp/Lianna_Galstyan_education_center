@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...posts.map((p) => entry(`/blog/${p.slug}`, p.updatedAt, 0.6)).flat(),
     ...entry("/verify", undefined, 0.4),
     ...entry("/contact", undefined, 0.6),
+    ...entry("/referral", undefined, 0.5),
     ...["contract", "refund", "privacy"].map((x) => entry(`/p/${x}`, undefined, 0.3)).flat(),
   ];
 }

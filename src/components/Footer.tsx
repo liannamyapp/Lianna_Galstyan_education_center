@@ -36,6 +36,7 @@ export async function Footer({ locale }: { locale: Locale }) {
           {c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="text-[#b9c4d4] no-underline hover:text-white">{c.phone}</a>}
           {c.email && <a href={`mailto:${c.email}`} className="break-all text-[#b9c4d4] no-underline hover:text-white">{c.email}</a>}
           <Link href={`/${locale}/contact`} className="text-[#b9c4d4] no-underline hover:text-white">{t.contact.title}</Link>
+          {st.referral.enabled && <Link href={`/${locale}/referral`} className="font-semibold text-gold-300 no-underline hover:text-white">{t.nav.referral}</Link>}
         </div>
         <div className="flex flex-col gap-2.5 text-[14px]">
           <p className="font-semibold text-white">{t.footer.documents}</p>

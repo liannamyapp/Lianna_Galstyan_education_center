@@ -38,7 +38,19 @@ export async function middleware(req: NextRequest) {
   const res = NextResponse.next();
   if (req.cookies.get("lg_locale")?.value !== seg) res.cookies.set("lg_locale", seg, { path: "/", maxAge: 31536000, sameSite: "lax" });
   trackSource(req, res);
+  trackInvite(req, res);
   return res;
+}
+
+/**
+ * Referral programme: an invitation link (?invite=ALTA-XXXXXX) is remembered for 30 days, so the code is filled in
+ * automatically when the visitor registers later. A random browser id (httpOnly) helps to notice one person
+ * opening several accounts from the same device; it is only compared on the server, never shown.
+ */
+function trackInvite(req: NextRequest, res: NextResponse) {
+  const code = req.nextUrl.searchParams.get("invite");
+  if (code && /^[A-Za-z0-9-]{6,20}$/.test(code)) res.cookies.set("lg_invite", code.toUpperCase(), { path: "/", maxAge: 60 * 60 * 24 * 30, sameSite: "lax" });
+  if (!req.cookies.has("lg_dev")) res.cookies.set("lg_dev", crypto.randomUUID(), { path: "/", maxAge: 60 * 60 * 24 * 365 * 2, sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production" });
 }
 
 /**

@@ -14,7 +14,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
   const { app: pick } = await searchParams;
   const list = await db.query.payments.findMany({ orderBy: [desc(s.payments.createdAt)], limit: 300, with: { user: true } });
   const apps = await db.query.applications.findMany({ where: inArray(s.applications.status, ["NEW", "INTERVIEW", "APPROVED", "PAID"]), with: { user: true, course: true } });
-  const total = list.filter((p) => p.status === "PAID").reduce((n, p) => n + p.amount, 0);
+  const total = list.filter((p) => p.status === "PAID" && p.method !== "BONUS").reduce((n, p) => n + p.amount, 0);
   return (
     <>
       <LiveRefresh poll={list.some((p) => p.status === "PENDING")} every={30000} />
@@ -35,7 +35,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
             <tr key={p.id}>
               <td data-label="№" className={td}>{p.orderNo}</td><td data-label="Ամսաթիվ" className={td}>{dateShort(p.paidAt ?? p.createdAt)}</td>
               <td data-label="Ունկնդիր" className={td}>{p.user.name}<br /><span className="text-muted">{p.user.email}</span></td>
-              <td data-label="Նկարագրություն" className={td}>{p.description}</td><td data-label="Գումար" className={`${td} whitespace-nowrap font-semibold`}>{money(p.amount)}</td><td data-label="Եղանակ" className={td}>{p.method}</td>
+              <td data-label="Նկարագրություն" className={td}>{p.description}</td><td data-label="Գումար" className={`${td} whitespace-nowrap font-semibold`}>{money(p.amount)}</td><td data-label="Եղանակ" className={td}>{p.method === "BONUS" ? "Բոնուս (զեղչ)" : p.method}</td>
               <td data-label="Կարգավիճակ" className={td}><span className={`chip font-semibold ${badge[p.status]}`}>{payStatusHy[p.status]}</span></td>
               <td data-label="" className={td}>
                 <form action={setPaymentStatus} className="flex flex-wrap gap-x-3 gap-y-1.5">

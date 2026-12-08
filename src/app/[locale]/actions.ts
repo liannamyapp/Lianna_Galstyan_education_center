@@ -4,7 +4,8 @@ import { notifyStudent } from "@/lib/notify";
 import { canPayOnline } from "@/lib/payments";
 import { guessLocale, translateAll } from "@/lib/translate";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { attachReferral, codeIsValid, hashOf } from "@/lib/referral";
 import { ageOn } from "@/lib/age";
 import { contractTemplate, contractValues, fillContract, nextContractNo } from "@/lib/contract";
 import { and, eq, gt, like } from "drizzle-orm";
@@ -62,7 +63,19 @@ export async function registerAction(_: ActionResult, fd: FormData): Promise<Act
   if (!e.success || name.length < 2 || password.length < 8 || password.length > 200) return { error: t.auth.errForm };
   const [exists] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.email, e.data)).limit(1);
   if (exists) return { error: t.auth.errExists };
-  const [u] = await db.insert(s.users).values({ email: e.data, name, phone: phone || null, passwordHash: await hashPassword(password), locale: l }).returning();
+  const ck = await cookies();
+  // invitation code typed in the form, or remembered from the invitation link
+  const invite = str(fd, "invite") || ck.get("lg_invite")?.value || "";
+  if (str(fd, "invite") && !(await codeIsValid(invite))) return { error: t.referral.err.invalid };
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "";
+  const device = ck.get("lg_dev")?.value?.slice(0, 64) || null;
+  const ipHash = ip ? hashOf(`ip|${ip}`) : null;
+  const [u] = await db.insert(s.users).values({ email: e.data, name, phone: phone || null, passwordHash: await hashPassword(password), locale: l, signupDevice: device, signupIpHash: ipHash }).returning();
+  if (invite) {
+    const r = await attachReferral(u.id, invite, { device, ipHash });
+    if ("ok" in r) ck.delete("lg_invite");
+  }
   await createSession(u);
   await sendMail(u.email, t.mail.welcomeSubject, emailHtml(t.mail.welcomeSubject, [`${name},`, t.mail.welcomeBody], { label: t.mail.openAccount, url: `${siteUrl()}/${l}/account` }));
   const utm = await readUtm();

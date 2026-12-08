@@ -13,7 +13,7 @@ export default async function Dashboard() {
   const [[apps], [pend], [paid], [active], [msgs]] = await Promise.all([
     db.select({ n: sql<number>`count(*)::int` }).from(s.applications).where(eq(s.applications.status, "NEW")),
     db.select({ n: sql<number>`count(*)::int` }).from(s.reviews).where(eq(s.reviews.status, "PENDING")),
-    db.select({ n: sql<number>`coalesce(sum(${s.payments.amount}),0)::int` }).from(s.payments).where(and(eq(s.payments.status, "PAID"), gte(s.payments.paidAt, monthStart))),
+    db.select({ n: sql<number>`coalesce(sum(${s.payments.amount}),0)::int` }).from(s.payments).where(and(eq(s.payments.status, "PAID"), gte(s.payments.paidAt, monthStart), sql`${s.payments.method} <> 'BONUS'`)),
     db.select({ n: sql<number>`count(*)::int` }).from(s.applications).where(eq(s.applications.status, "PAID")),
     db.select({ n: sql<number>`count(*)::int` }).from(s.messages).where(eq(s.messages.handled, false)),
   ]);
