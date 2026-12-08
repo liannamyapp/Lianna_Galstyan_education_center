@@ -51,7 +51,7 @@ export default async function Verify({ params, searchParams }: { params: Promise
         </div>
       )}
       <figure className="mx-auto mt-14 max-w-[340px]">
-        <Image src="/images/certificate-sample.webp" alt={t.course.certSample} width={340} height={480} sizes="(max-width: 400px) 90vw, 340px" className="h-auto w-full rounded-lg shadow-[0_14px_40px_rgba(15,36,64,.18)]" />
+        <div className="aspect-[340/480] w-full"><Image src="/images/certificate-sample.webp" alt={t.course.certSample} width={340} height={480} sizes="(max-width: 400px) 90vw, 340px" className="size-full rounded-lg shadow-[0_14px_40px_rgba(15,36,64,.18)]" /></div>
         <figcaption className="mt-3 text-[14px] text-muted">{t.course.certSample}. {t.verify.sampleNote}</figcaption>
       </figure>
     </div>

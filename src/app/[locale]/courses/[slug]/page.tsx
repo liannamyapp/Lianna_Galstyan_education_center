@@ -166,8 +166,10 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
           <p id="certificate" className="eyebrow mt-14">{t.course.certEyebrow}</p>
           <h2 className="h-section mt-2 mb-6">{t.course.certTitle}</h2>
           <div className="card flex flex-wrap items-center gap-8 p-7">
-            <Image src={c.certificateUrl || "/images/certificate-sample.webp"} alt={t.course.certSample} width={300} height={424} sizes="(max-width: 640px) 100vw, 300px"
-              className="h-auto w-full max-w-[300px] flex-none rounded-lg shadow-[0_14px_40px_rgba(15,36,64,.18)]" />
+            <div className="aspect-[300/424] w-full max-w-[300px] flex-none">
+              <Image src={c.certificateUrl || "/images/certificate-sample.webp"} alt={t.course.certSample} width={300} height={424} sizes="(max-width: 640px) 100vw, 300px"
+                className="size-full rounded-lg object-contain shadow-[0_14px_40px_rgba(15,36,64,.18)]" />
+            </div>
             <div className="min-w-0 flex-[1_1_280px]">
               <p className="mb-4 text-[#3d4757]">{t.course.certText}</p>
               <Link href={`/${locale}/verify`} className="btn-soft">{t.course.howVerify}</Link>
