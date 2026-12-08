@@ -8,7 +8,6 @@ type Ctx = { cur: Cur; setCur: (c: Cur) => void; rates: RatesLite };
 const CURS: Cur[] = ["AMD", "USD", "EUR", "RUB"];
 const SYMBOL: Record<Cur, string> = { AMD: "֏", USD: "$", EUR: "€", RUB: "₽" };
 const KEY = "alta_currency";
-const intl: Record<string, string> = { hy: "hy-AM", ru: "ru-RU", en: "en-GB" };
 
 const CurrencyCtx = createContext<Ctx>({ cur: "AMD", setCur: () => {}, rates: { USD: 0, EUR: 0, RUB: 0 } });
 
@@ -21,8 +20,16 @@ export function CurrencyProvider({ rates, children }: { rates: RatesLite; childr
   return <CurrencyCtx.Provider value={{ cur, setCur, rates }}>{children}</CurrencyCtx.Provider>;
 }
 
-function amd(n: number, locale: string) {
-  return `${new Intl.NumberFormat(intl[locale] ?? "hy-AM").format(n).replace(/ |,/g, " ")} ֏`;
+/**
+ * Thousands grouped with a no-break space, without Intl: the server (Node) and browsers format "hy-AM" differently
+ * ("50 000" vs "50,000"), which made the server and browser text differ (React hydration error #418).
+ */
+export function group(n: number) {
+  const r = Math.round(n);
+  return `${r < 0 ? "-" : ""}${String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}`;
+}
+function amd(n: number, _locale: string) {
+  return `${group(n)} ֏`;
 }
 
 /** Formats an AMD amount in the visitor's chosen currency (rounded; approximate for foreign currencies). */
@@ -32,7 +39,7 @@ export function useMoney(locale: string) {
     if (cur === "AMD" || !rates[cur]) return amd(n, locale);
     const v = n / rates[cur];
     const rounded = v >= 1000 ? Math.round(v / 10) * 10 : Math.round(v);
-    const s = new Intl.NumberFormat(intl[locale] ?? "en-GB", { maximumFractionDigits: 0 }).format(rounded).replace(/ /g, " ");
+    const s = locale === "en" ? group(rounded).replace(/\u00a0/g, ",") : group(rounded);
     return cur === "RUB" ? `≈ ${s} ₽` : `≈ ${SYMBOL[cur]}${s}`;
   };
 }
