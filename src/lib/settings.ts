@@ -105,11 +105,13 @@ const cachedSettings = unstable_cache(
     }
     return out;
   },
-  ["site-settings"],
+  ["site-settings", "v2"],
   { tags: ["settings"], revalidate: 3600 }
 );
 
 /** Site settings (defaults merged with admin edits). A failed DB read falls back to defaults without being cached. */
 export async function getSettings(): Promise<SiteSettings> {
-  try { return await cachedSettings(); } catch (e) { console.error("[settings]", (e as Error).message); return defaultSettings; }
+  // defaults are merged again outside the cache: a value cached by an older version of the site (kept across deploys)
+  // may lack settings added later, e.g. `referral`
+  try { return merge(defaultSettings, await cachedSettings()); } catch (e) { console.error("[settings]", (e as Error).message); return defaultSettings; }
 }
