@@ -86,5 +86,55 @@
    "hours": 8,
    "titleHy": "Ավարտական նախագիծ"
   }
+ ],
+ "ՊԾ-01": [
+  {
+   "hy": "Տեղադրում է Python-ը և VS Code-ը. գրում և կատարում է առաջին ծրագիրը. կիրառում է փոփոխականներ և տվյալների հիմնական տիպեր",
+   "en": "Installs Python and VS Code; writes and runs a first program; uses variables and basic data types",
+   "hours": 8,
+   "titleHy": "Ներածություն Python-ին. միջավայր, փոփոխականներ, տիպեր"
+  },
+  {
+   "hy": "Կիրառում է թվաբանական, համեմատման և տրամաբանական օպերատորներ. կառուցում է պայմանական ճյուղավորումներ և for/while ցիկլեր",
+   "en": "Uses arithmetic, comparison and logical operators; builds conditional branches and for/while loops",
+   "hours": 12,
+   "titleHy": "Օպերատորներ, պայմաններ և ցիկլեր"
+  },
+  {
+   "hy": "Մշակում է տողեր. աշխատում է ցուցակների, tuple-ների, բազմությունների և բառարանների հետ. կիրառում է comprehensions",
+   "en": "Processes strings; works with lists, tuples, sets and dictionaries; uses comprehensions",
+   "hours": 14,
+   "titleHy": "Տողեր և տվյալների կառուցվածքներ"
+  },
+  {
+   "hy": "Ստեղծում է ֆունկցիաներ պարամետրերով. կիրառում է ստանդարտ գրադարանը. ստեղծում է մոդուլներ, տեղադրում փաթեթներ pip-ով և venv-ով",
+   "en": "Creates functions with parameters; uses the standard library; creates modules and installs packages with pip and venv",
+   "hours": 12,
+   "titleHy": "Ֆունկցիաներ, մոդուլներ, փաթեթներ"
+  },
+  {
+   "hy": "Կարդում և գրում է TXT, CSV, JSON ֆայլեր. մշակում է բացառությունները. գտնում և ուղղում է սխալները",
+   "en": "Reads and writes TXT, CSV and JSON files; handles exceptions; finds and fixes bugs",
+   "hours": 10,
+   "titleHy": "Ֆայլեր, JSON/CSV, բացառությունների մշակում"
+  },
+  {
+   "hy": "Ստեղծում է դասեր և օբյեկտներ. կիրառում է ժառանգում, ինկապսուլյացիա և պոլիմորֆիզմ",
+   "en": "Creates classes and objects; applies inheritance, encapsulation and polymorphism",
+   "hours": 14,
+   "titleHy": "Օբյեկտակողմնորոշված ծրագրավորում (ՕԿԾ)"
+  },
+  {
+   "hy": "Կառավարում է նախագիծը Git/GitHub-ով. ստանում է տվյալներ API-ից. աշխատում է SQLite-ի հետ. գրում է ավտոմատացման սկրիպտ և Telegram բոտ",
+   "en": "Manages a project with Git/GitHub; fetches data from an API; works with SQLite; writes an automation script and a Telegram bot",
+   "hours": 14,
+   "titleHy": "Git/GitHub, API, SQLite, ավտոմատացում, բոտեր"
+  },
+  {
+   "hy": "Պլանավորում, մշակում և հրապարակում է ավարտական նախագիծ GitHub-ում. ներկայացնում և պաշտպանում է այն",
+   "en": "Plans, builds and publishes a final project on GitHub; presents and defends it",
+   "hours": 12,
+   "titleHy": "Ավարտական նախագիծ"
+  }
  ]
 }

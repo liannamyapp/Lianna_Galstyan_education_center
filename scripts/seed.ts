@@ -399,7 +399,66 @@ async function main() {
       console.log("✓ course", c.code);
     }
   }
-
+  // Dec 10, 2026 — Python direction and the beginner course ՊԾ-01 (program prepared for the Ministry, not yet endorsed).
+  // Same formats as the other programming courses: group, individual and Pro (course + 3 months of mentoring).
+  await db.insert(s.directions).values({
+    slug: "python", icon: "terminal", order: 2,
+    title: L("Python ծրագրավորում", "Программирование на Python", "Python Programming"),
+    description: L("Python զրոյից՝ ավտոմատացում, բոտեր, API-ներ և տվյալներ, իրական նախագծերով։", "Python с нуля — автоматизация, боты, API и данные, на реальных проектах.", "Python from scratch — automation, bots, APIs and data, with real projects."),
+  }).onConflictDoNothing();
+  const [pyDir] = await db.select().from(s.directions).where(eq(s.directions.slug, "python"));
+  // the AI direction moves one place down, unless its order was already changed in the admin
+  if (aiDir && aiDir.order === 2) await db.update(s.directions).set({ order: 3 }).where(eq(s.directions.id, aiDir.id));
+  {
+    const [exists] = await db.select({ id: s.courses.id }).from(s.courses).where(eq(s.courses.slug, "python")).limit(1);
+    if (!exists && pyDir) {
+      // right after the backend course in the "all courses" list; later courses move one place down
+      const [be] = await db.select({ order: s.courses.order }).from(s.courses).where(eq(s.courses.slug, "backend-nodejs")).limit(1);
+      const [{ max }] = await db.select({ max: sql<number>`coalesce(max(${s.courses.order}), 0)` }).from(s.courses);
+      const pyOrder = be ? be.order + 1 : Number(max) + 1;
+      if (be) await db.update(s.courses).set({ order: sql`${s.courses.order} + 1` }).where(sql`${s.courses.order} >= ${pyOrder}`);
+      const [py] = await db.insert(s.courses).values({
+        slug: "python", code: "ՊԾ-01", directionId: pyDir.id, order: pyOrder, featured: true, published: true,
+        hours: 96, theoryHours: 29, practiceHours: 67, weeks: 16, lessonsPerWeek: 3, minAge: 16,
+        priceMonthly: 50000, priceIndividual: 125000, months: 4,
+        proPriceMonthly: 65000, proMonths: 7, proMentorHours: 112,
+        title: L("Python ծրագրավորում սկսնակների համար", "Программирование на Python для начинающих", "Python Programming for Beginners"),
+        summary: L("Python զրոյից՝ ֆունկցիաներ, ՕԿԾ, ֆայլեր, API-ներ, SQLite, Git և Telegram բոտ՝ մինչև սեփական նախագիծ։", "Python с нуля — функции, ООП, файлы, API, SQLite, Git и Telegram-бот — до собственного проекта.", "Python from zero — functions, OOP, files, APIs, SQLite, Git and a Telegram bot — up to your own project."),
+        description: L(
+          "Դասընթացը նախատեսված է նրանց համար, ովքեր ցանկանում են ծրագրավորում սկսել զրոյից՝ աշխարհում ամենատարածված լեզուներից մեկով։ Կսովորեք Python-ի հիմունքները, տվյալների կառուցվածքները, ֆունկցիաները և օբյեկտակողմնորոշված ծրագրավորումը, կաշխատեք ֆայլերի, API-ների և SQLite տվյալների բազայի հետ, կգրեք ավտոմատացման սկրիպտներ և Telegram բոտ։ Դասերի 70%-ը գործնական է։\n\nԱվարտին ներկայացնում եք սեփական նախագիծը՝ հրապարակված GitHub-ում։ Դասերն անցնում են կենդանի առցանց ձևաչափով՝ շաբաթը 3 անգամ, մինչև 12 հոգանոց խմբերով, բոլոր դասերը ձայնագրվում են։",
+          "Курс для тех, кто хочет начать программировать с нуля на одном из самых популярных языков в мире. Вы освоите основы Python, структуры данных, функции и объектно-ориентированное программирование, поработаете с файлами, API и базой данных SQLite, напишете скрипты автоматизации и Telegram-бота. 70% занятий — практика.\n\nВ конце вы защищаете собственный проект, опубликованный на GitHub. Занятия проходят вживую онлайн 3 раза в неделю в группах до 12 человек, все уроки записываются.",
+          "A course for those who want to start programming from scratch with one of the world's most popular languages. You will learn Python basics, data structures, functions and object-oriented programming, work with files, APIs and an SQLite database, and write automation scripts and a Telegram bot. 70% of the lessons are hands-on.\n\nYou finish by presenting your own project on GitHub. Lessons are live online 3 times a week in groups of up to 12, and every lesson is recorded."
+        ),
+        level: L("Սկսնակ", "Начальный", "Beginner"),
+        requirements: L("Համակարգչից օգտվելու հիմնական հմտություններ, համակարգիչ՝ ինտերնետ կապով։ Ծրագրավորման նախնական գիտելիքներ պետք չեն։", "Базовые навыки работы с компьютером, компьютер с интернетом. Знания программирования не нужны.", "Basic computer skills and a computer with internet. No programming knowledge needed."),
+        outcomes: LL(
+          ["Կազմել ալգորիթմ և գրել ընթեռնելի Python կոդ", "Աշխատել տողերի, ցուցակների, բառարանների և բազմությունների հետ", "Ստեղծել ֆունկցիաներ, մոդուլներ և դասեր (ՕԿԾ)", "Կարդալ և գրել ֆայլեր (CSV, JSON), մշակել սխալները", "Աշխատել API-ների, SQLite-ի և Git/GitHub-ի հետ", "Գրել ավտոմատացման սկրիպտներ և Telegram բոտ", "Ներկայացնել ավարտական նախագիծ"],
+          ["Составлять алгоритм и писать читаемый код на Python", "Работать со строками, списками, словарями и множествами", "Создавать функции, модули и классы (ООП)", "Читать и записывать файлы (CSV, JSON), обрабатывать ошибки", "Работать с API, SQLite и Git/GitHub", "Писать скрипты автоматизации и Telegram-бота", "Защитить выпускной проект"],
+          ["Design an algorithm and write readable Python code", "Work with strings, lists, dictionaries and sets", "Create functions, modules and classes (OOP)", "Read and write files (CSV, JSON) and handle errors", "Work with APIs, SQLite and Git/GitHub", "Write automation scripts and a Telegram bot", "Present a final project"]),
+        proFeatures: LL(
+          ["Ավարտական նախագիծ GitHub-ում՝ պորտֆոլիոյի համար", "Աշխատող Telegram բոտ կամ ավտոմատացման գործիք", "Կոդի անհատական վերանայում մենթորի հետ", "Վկայական և ALTA-ի մասնագիտական դիպլոմ"],
+          ["Выпускной проект на GitHub для портфолио", "Работающий Telegram-бот или инструмент автоматизации", "Индивидуальный code review с наставником", "Сертификат и профессиональный диплом ALTA"],
+          ["A final project on GitHub for your portfolio", "A working Telegram bot or automation tool", "One-to-one code review with a mentor", "A certificate and an ALTA professional diploma"]),
+        endorsement: "ՊԾ-01 ծրագիրը ներկայացված է ՀՀ ԿԳՄՍՆ երաշխավորման։",
+        certificateUrl: "/images/certificate-sample.webp",
+      }).returning();
+      const pyModules = [
+        ["Մ1", 8, L("Ներածություն Python-ին. միջավայր, փոփոխականներ, տիպեր", "Введение в Python: среда, переменные, типы", "Introduction to Python: setup, variables, types")],
+        ["Մ2", 12, L("Օպերատորներ, պայմաններ և ցիկլեր", "Операторы, условия и циклы", "Operators, conditions and loops")],
+        ["Մ3", 14, L("Տողեր և տվյալների կառուցվածքներ", "Строки и структуры данных", "Strings and data structures")],
+        ["Մ4", 12, L("Ֆունկցիաներ, մոդուլներ, փաթեթներ", "Функции, модули, пакеты", "Functions, modules and packages")],
+        ["Մ5", 10, L("Ֆայլեր, JSON/CSV, բացառությունների մշակում", "Файлы, JSON/CSV, обработка исключений", "Files, JSON/CSV and exception handling")],
+        ["Մ6", 14, L("Օբյեկտակողմնորոշված ծրագրավորում (ՕԿԾ)", "Объектно-ориентированное программирование (ООП)", "Object-oriented programming (OOP)")],
+        ["Մ7", 14, L("Git/GitHub, API, SQLite, ավտոմատացում, բոտեր", "Git/GitHub, API, SQLite, автоматизация, боты", "Git/GitHub, APIs, SQLite, automation, bots")],
+        ["Մ8", 12, L("Ավարտական նախագիծ", "Выпускной проект", "Final project")],
+      ] as const;
+      const pyOutcomes = (MODULE_OUTCOMES as Record<string, { hy: string; en: string }[]>)["ՊԾ-01"] ?? [];
+      await db.insert(s.courseModules).values(pyModules.map(([code, hours, title], i) => ({
+        courseId: py.id, code, hours, title, order: i, ...(pyOutcomes[i] ? { outcomes: { hy: pyOutcomes[i].hy, en: pyOutcomes[i].en } } : {}),
+      })));
+      console.log("✓ course ՊԾ-01 (Python)");
+    }
+  }
 
   // Keep AI courses identical to the programmes submitted to the Ministry (only values still equal to earlier defaults are changed).
   const AI_OLD: Record<string, { title: string; outcomes: string[] }> = {"ai-for-everyone": {"title": "AI գործիքներ բոլորի համար", "outcomes": ["Կազմել հստակ հարցումներ և ստանալ որակյալ արդյունք", "AI-ով գրել նամակներ, փաստաթղթեր և ամփոփումներ", "AI-ով աշխատել աղյուսակների և ներկայացումների հետ", "Ստուգել AI-ի տված տեղեկատվությունը", "Ստեղծել պատկերներ, ձայն և կարճ վիդեոներ", "Պաշտպանել անձնական տվյալները և պահպանել էթիկական կանոնները"]}, "ai-for-business": {"title": "AI բիզնեսում և մարքեթինգում", "outcomes": ["Գտնել բիզնեսի այն գործընթացները, որտեղ AI-ը կխնայի ժամանակ", "AI-ով կազմել ամսական կոնտենտ պլան", "Գրել գրառումներ, սցենարներ և գովազդային տեքստեր", "Ստեղծել բրենդային պատկերներ և կարճ վիդեոներ", "Կարգավորել չաթբոտ հաճախորդների հարցերի համար", "Ավտոմատացնել կրկնվող աշխատանքը no-code գործիքներով"]}, "ai-for-developers": {"title": "AI-ի կիրառումը վեբ ծրագրավորման մեջ", "outcomes": ["Արդյունավետ և անվտանգ ծրագրավորել AI օգնականներով", "Միացնել LLM API-ներ Node.js հավելվածներին", "Ստանալ կառուցվածքային պատասխաններ և օգտագործել tool calling", "Մշակել չաթբոտներ կայքի, Telegram-ի և WhatsApp-ի համար", "Կառուցել RAG համակարգ և AI գործակալներ", "Հրապարակել AI հավելվածը՝ անվտանգության և ծախսերի վերահսկմամբ"]}};
