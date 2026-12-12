@@ -105,7 +105,7 @@ const cachedSettings = unstable_cache(
     }
     return out;
   },
-  ["site-settings", "v2"],
+  ["site-settings", "v3"],
   { tags: ["settings"], revalidate: 3600 }
 );
 
