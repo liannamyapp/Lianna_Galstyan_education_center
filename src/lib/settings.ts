@@ -61,7 +61,7 @@ export const defaultSettings: SiteSettings = {
   },
   contacts: {
     phone: "+374 41 017066",
-    email: "altaacademy666@gmail.com",
+    email: "info@altaacademy.am",
     telegram: "G_liann",
     whatsapp: "37441017066",
     instagram: "",
@@ -77,7 +77,7 @@ export const defaultSettings: SiteSettings = {
   payments: { card: true, idram: true, reminderDays: 5, graceDays: 7 },
   journal: { attendanceMin: 80, resultMin: 60 },
   referral: { enabled: true, percent: 2, holdDays: 14, minLessons: 4, minWithdraw: 5000, withdrawEnabled: true, withdrawEveryDays: 30, monthlyCap: 10 },
-  adminEmail: "altaacademy666@gmail.com",
+  adminEmail: "info@altaacademy.am",
 };
 
 function merge<T>(base: T, over: unknown): T {
