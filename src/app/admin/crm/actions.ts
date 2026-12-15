@@ -265,7 +265,6 @@ export async function connectWebhooks(_: ActionResult, fd: FormData): Promise<Ac
     const r = await ensureWebhooks(bool(fd, "force"));
     refresh();
     const parts = [
-      r.greenApi ? `WhatsApp՝ ${r.greenApi === "ok" ? "միացված է" : r.greenApi.startsWith("conflict") ? `GREEN-API-ում արդեն կա այլ webhook (${r.greenApi.slice(9)}). նշեք «Փոխարինել» և կրկնեք` : r.greenApi}` : "WhatsApp՝ GREEN-API բանալիները դեռ չկան",
       r.telegram ? `Telegram՝ ${r.telegram === "ok" ? `միացված է (@${r.telegramUsername ?? ""})` : r.telegram}` : "Telegram՝ բոտի token-ը դեռ չկա",
     ];
     return ok(parts.join(" · "));

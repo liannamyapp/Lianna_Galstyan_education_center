@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 /**
- * Meta WhatsApp Cloud API webhook (the official API, replaces GREEN-API when configured).
+ * Meta WhatsApp Cloud API webhook (the official API; ALTA's WhatsApp channel).
  * Setup (developers.facebook.com → your app → WhatsApp → Configuration):
  *   Callback URL: https://YOUR-SITE/api/crm/whatsapp-cloud     Verify token: META_VERIFY_TOKEN (shown in /admin/crm/settings)
  *   Subscribe to the "messages" field.
