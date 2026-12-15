@@ -9,6 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/seo";
 import { getRates } from "@/lib/rates";
 import { CurrencyProvider } from "@/components/Currency";
+import Script from "next/script";
 
 export const viewport: Viewport = { themeColor: "#0f2440", width: "device-width", initialScale: 1 };
 
@@ -50,7 +51,10 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Header locale={locale} />
           <main id="main">{children}</main>
           <Footer locale={locale} />
-          <Chat locale={locale} />
+          {/* the site chat is ALTA's own ALTA Agent assistant (its public key in Vercel → SITE_AGENT_KEY); without it, the old live chat */}
+          {process.env.SITE_AGENT_KEY
+            ? <Script src="/api/agent/widget.js" data-key={process.env.SITE_AGENT_KEY} data-lang={locale} strategy="afterInteractive" />
+            : <Chat locale={locale} />}
         </CurrencyProvider>
       </body>
     </html>

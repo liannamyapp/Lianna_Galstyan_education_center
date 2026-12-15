@@ -47,7 +47,7 @@ export function GET() {
   };
   window.addEventListener('resize', size);
   window.addEventListener('message', function(e){ if (e.origin === base && e.data === 'alta-agent-close' && open) btn.onclick(); });
-  (document.body ? Promise.resolve() : new Promise(function(r){ document.addEventListener('DOMContentLoaded', r); })).then(function(){ document.body.appendChild(btn); });
+  (document.body ? Promise.resolve() : new Promise(function(r){ document.addEventListener('DOMContentLoaded', r); })).then(function(){ document.body.appendChild(btn); if (/[?&]chat=1(&|$)/.test(location.search)) btn.onclick(); });
 })();`;
   return new Response(js, { headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" } });
 }
