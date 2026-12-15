@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { db, s } from "@/db";
 import { emailHtml, mailEnabled, sendMail } from "@/lib/mail";
-import { sendWhatsApp, whatsappEnabled } from "@/lib/whatsapp";
+import { sendWhatsApp, whatsappCloudEnabled, whatsappEnabled } from "@/lib/whatsapp";
 import { siteUrl } from "@/lib/seo";
 import { logActivity, unsubToken, type Lead } from "./leads";
 import type { Channel } from "./constants";
@@ -32,7 +32,8 @@ export const metaWindowOpen = (l: Pick<Lead, "lastInboundAt">) =>
 export function reachable(l: Lead): Channel[] {
   const on = channelStatus();
   const out: Channel[] = [];
-  if (on.whatsapp && l.phone) out.push("whatsapp");
+  // the official Cloud API, like Instagram/Messenger, allows free-form messages only within 24 h of their last message
+  if (on.whatsapp && l.phone && (!whatsappCloudEnabled() || metaWindowOpen(l))) out.push("whatsapp");
   if (on.telegram && l.telegramChatId) out.push("telegram");
   if (on.instagram && l.instagramId && metaWindowOpen(l)) out.push("instagram");
   if (on.facebook && l.facebookId && metaWindowOpen(l)) out.push("facebook");

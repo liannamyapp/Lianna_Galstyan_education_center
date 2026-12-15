@@ -28,6 +28,10 @@ export default async function CrmSettings() {
       steps: <>Ավելացրեք GREEN-API-ի <b>idInstance</b>-ը և <b>apiTokenInstance</b>-ը Vercel-ում, redeploy, ապա սեղմեք «Միացնել webhook-ները»։ Կայքն ինքը կկարգավորի GREEN-API-ն (մուտքային և հեռախոսից ուղարկված հաղորդագրություններ)։ Webhook token՝ <Code>{crmSecret("GREEN_API_WEBHOOK_TOKEN")}</Code></>,
     },
     {
+      name: "WhatsApp (Meta-ի պաշտոնական Cloud API)", on: env("WHATSAPP_CLOUD_PHONE_ID") && env("WHATSAPP_CLOUD_TOKEN") && env("META_APP_SECRET"), vars: ["WHATSAPP_CLOUD_PHONE_ID", "WHATSAPP_CLOUD_TOKEN", "META_APP_SECRET"], hook: `${site}/api/crm/whatsapp-cloud`,
+      steps: <>developers.facebook.com → Create App (Business) → ավելացրեք WhatsApp → API Setup-ում ավելացրեք ALTA-ի համարը։ <b>Phone number ID</b>-ն դրեք <Code>WHATSAPP_CLOUD_PHONE_ID</Code>-ում, մշտական (System User) token-ը՝ <Code>WHATSAPP_CLOUD_TOKEN</Code>-ում, App Secret-ը՝ <Code>META_APP_SECRET</Code>-ում։ Configuration → Webhook՝ Callback URL՝ վերևի հասցեն, Verify token՝ <Code>{crmSecret("META_VERIFY_TOKEN")}</Code>, բաժանորդագրվեք «messages»-ին։ Միացնելուց հետո WhatsApp-ը GREEN-API-ի փոխարեն աշխատում է Cloud API-ով (ամսական 1000 անվճար պատասխան)։</>,
+    },
+    {
       name: "Telegram բոտ", on: on.telegram && state.telegram === "ok", vars: ["TELEGRAM_BOT_TOKEN"], hook: `${site}/api/crm/telegram`,
       steps: <>Telegram-ում գրեք @BotFather-ին → /newbot → պատճենեք token-ը և ավելացրեք Vercel-ում՝ <Code>TELEGRAM_BOT_TOKEN</Code>, redeploy, ապա սեղմեք «Միացնել webhook-ները»։ {tg ? <>Instagram-ի bio-ում դրեք՝ <Code>{tg}</Code> (աղբյուրը կգրանցվի ավտոմատ)։</> : null}</>,
     },
