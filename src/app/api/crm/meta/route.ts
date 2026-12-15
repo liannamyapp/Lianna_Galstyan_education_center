@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { aiAnswersCrm, aiReplyToLead } from "@/lib/agent/crm-bridge";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { upsertLead } from "@/lib/crm/leads";
 import { crmSecret } from "@/lib/crm/setup";
@@ -6,6 +8,7 @@ import { notifyAdminWhatsApp } from "@/lib/whatsapp";
 import { siteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /**
  * Meta webhook for Facebook Messenger and Instagram Direct messages.
@@ -60,8 +63,10 @@ export async function POST(req: Request) {
         name: (await profileName(id, instagram)) ?? (instagram ? "Instagram օգտատեր" : "Facebook օգտատեր"),
         source: instagram ? "instagram" : "facebook", message: text, channel: instagram ? "instagram" : "facebook",
       });
-      if (created) await onNewLead(lead);
+      const ai = await aiAnswersCrm();
+      if (created) await onNewLead(lead, { autoReply: !ai });
       else await notifyAdminWhatsApp(`💬 ${instagram ? "Instagram" : "Messenger"} · ${lead.name}: ${text.slice(0, 300)}\n${siteUrl()}/admin/crm/leads/${lead.id}`);
+      if (ai) { const ch = instagram ? "instagram" : "facebook"; after(() => aiReplyToLead(lead, ch, text)); }
     }
   }
   return Response.json({ ok: true });

@@ -1,8 +1,11 @@
+import { after } from "next/server";
+import { aiAnswersCrm, aiReplyToLead } from "@/lib/agent/crm-bridge";
 import { findLead, logOutbound, upsertLead } from "@/lib/crm/leads";
 import { crmSecret } from "@/lib/crm/setup";
 import { onNewLead } from "@/lib/crm/automations";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /**
  * GREEN-API webhook: incoming WhatsApp messages become leads / timeline entries.
@@ -54,6 +57,9 @@ export async function POST(req: Request) {
     phone: chatId.replace("@c.us", ""), name: b.senderData?.senderName || b.senderData?.chatName || null,
     source: "whatsapp", message: text, channel: "whatsapp",
   });
-  if (created) await onNewLead(lead);
+  const ai = await aiAnswersCrm();
+  if (created) await onNewLead(lead, { autoReply: !ai });
+  // ALTA's assistant answers on WhatsApp (people saved in the phone's contacts were skipped above)
+  if (ai) after(() => aiReplyToLead(lead, "whatsapp", text));
   return Response.json({ ok: true, lead: lead.id, created });
 }

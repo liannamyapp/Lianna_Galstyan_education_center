@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { aiAnswersCrm, aiReplyToLead } from "@/lib/agent/crm-bridge";
 import { upsertLead } from "@/lib/crm/leads";
 import { crmSecret } from "@/lib/crm/setup";
 import { onNewLead } from "@/lib/crm/automations";
@@ -5,6 +7,7 @@ import { notifyAdminWhatsApp } from "@/lib/whatsapp";
 import { siteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 /**
  * Telegram bot webhook. Every person who writes to the bot becomes a lead.
@@ -41,7 +44,10 @@ export async function POST(req: Request) {
     source: "telegram", utm: start ? { source: "telegram", campaign: start } : { source: "telegram" },
     message: start !== null ? `/start${start ? ` ${start}` : ""}` : text, channel: "telegram",
   });
-  if (created) await onNewLead(lead);
+  const ai = await aiAnswersCrm();
+  if (created) await onNewLead(lead, { autoReply: !ai });
   else await notifyAdminWhatsApp(`💬 Telegram · ${lead.name}: ${text.slice(0, 300)}\n${siteUrl()}/admin/crm/leads/${lead.id}`);
+  // ALTA's assistant answers in the same Telegram chat (after the webhook has been acknowledged)
+  if (ai) after(() => aiReplyToLead(lead, "telegram", text));
   return Response.json({ ok: true });
 }

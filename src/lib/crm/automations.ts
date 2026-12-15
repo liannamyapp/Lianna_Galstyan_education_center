@@ -87,7 +87,7 @@ export async function readUtm() {
 }
 
 /** Entry point used by the website forms. Never throws: the CRM must not break the site. */
-export async function captureLead(i: LeadInput, opts: { notify?: boolean; stage?: LeadStage; silent?: boolean } = {}) {
+export async function captureLead(i: LeadInput, opts: { notify?: boolean; autoReply?: boolean; stage?: LeadStage; silent?: boolean } = {}) {
   try {
     const utm = i.utm ?? (await readUtm());
     const { lead, created } = await upsertLead({ ...i, utm, channel: i.channel ?? "site" });

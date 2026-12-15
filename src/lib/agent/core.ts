@@ -212,6 +212,9 @@ async function saveLead(bot: Bot, conv: Conversation, raw: string) {
   if (name && !conv.name) patch.name = name.slice(0, 120);
   if (contact) patch.contact = contact.slice(0, 120);
   if (Object.keys(patch).length) await db.update(s.agentConversations).set(patch).where(eq(s.agentConversations.id, conv.id));
+  // ALTA's own site chat: the contact also becomes a CRM lead
+  if (conv.channel === "web" && contact) await import("./crm-bridge").then((m) => m.webLeadToCrm(bot, conv, name ?? "", contact, want ?? ""));
+  if (conv.externalId.startsWith("crm:")) return; // messenger leads are already in the CRM (and the team is notified there)
   const to = await ownerEmail(bot);
   if (to) await sendMail(to, `ALTA Agent · Նոր հայտ՝ ${name || contact || ""}`, emailHtml(`Նոր հայտ · ${bot.businessName}`, [
     `Անուն՝ ${name || "—"}`, `Կոնտակտ՝ ${contact || "—"}`, `Ինչ է ուզում՝ ${want || "—"}`, `Ալիք՝ ${conv.channel}`,

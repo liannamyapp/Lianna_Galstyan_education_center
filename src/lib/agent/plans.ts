@@ -6,7 +6,7 @@
  * most small-business AI chatbots $19–59 at entry. Our prices sit at the low end, for the Armenian market.
  */
 export type PlanId = "start" | "business" | "pro";
-export type AgentChannel = "web" | "telegram" | "whatsapp";
+export type AgentChannel = "web" | "telegram" | "whatsapp" | "instagram" | "facebook";
 
 export const TRIAL_DAYS = 30;
 export const MONTH_DAYS = 30;
