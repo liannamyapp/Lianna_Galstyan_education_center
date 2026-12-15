@@ -125,6 +125,18 @@ function systemPrompt(bot: Bot, knowledge: string) {
 }
 
 async function callGemini(system: string, turns: Turn[]) {
+  // Google returns 503 (high demand) / 429 (busy) for short spikes: try again a few times before giving up
+  const waits = [0, 1500, 4000];
+  for (let i = 0; ; i++) {
+    try { return await callGeminiOnce(system, turns); } catch (e) {
+      const busy = /gemini (503|429|500)/.test((e as Error).message);
+      if (!busy || i >= waits.length - 1) throw e;
+      await new Promise((res) => setTimeout(res, waits[i + 1]));
+    }
+  }
+}
+
+async function callGeminiOnce(system: string, turns: Turn[]) {
   const model = process.env.AGENT_AI_MODEL || "gemini-3.5-flash-lite";
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
@@ -134,7 +146,7 @@ async function callGemini(system: string, turns: Turn[]) {
       contents: turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] })),
       generationConfig: { temperature: 0.3, maxOutputTokens: 2048 },
     }),
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!r.ok) throw new Error(`gemini ${r.status} ${(await r.text().catch(() => "")).slice(0, 300)}`);
   const j = await r.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
