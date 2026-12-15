@@ -24,6 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry("/verify", undefined, 0.4),
     ...entry("/contact", undefined, 0.6),
     ...entry("/referral", undefined, 0.5),
+    ...entry("/services", undefined, 0.8),
+    ...entry("/services/alta-agent", undefined, 0.8),
     ...["contract", "refund", "privacy"].map((x) => entry(`/p/${x}`, undefined, 0.3)).flat(),
   ];
 }

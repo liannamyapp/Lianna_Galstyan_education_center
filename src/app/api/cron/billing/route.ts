@@ -10,6 +10,7 @@ import { fmt, getDict, isLocale, tr } from "@/lib/i18n";
 import { date, money } from "@/lib/format";
 import { siteUrl } from "@/lib/seo";
 import { releaseDue } from "@/lib/referral";
+import { agentReminders } from "@/lib/agent/core";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
 
   const st = await getSettings();
   const site = siteUrl();
-  const report = { reminders: 0, due: 0, locked: 0, expired: 0, groups: 0, referral: 0 };
+  const report = { reminders: 0, due: 0, locked: 0, expired: 0, groups: 0, referral: 0, agent: 0 };
   const adminLines: string[] = [];
 
   const apps = await db.query.applications.findMany({
@@ -120,6 +121,8 @@ export async function GET(req: Request) {
   // referral programme: waiting bonuses whose time has come become available; expired withdrawal codes are closed
   // (the encrypted card number of an unconfirmed request is erased)
   report.referral = await releaseDue();
+  // ALTA Agent: reminders before / after the free month or paid term ends
+  report.agent = await agentReminders().catch((e) => { console.error("[cron] agent", e); return 0; });
   await db.update(s.referralMoves).set({ status: "REJECTED", note: "code expired", cardEnc: null, codeHash: null })
     .where(and(eq(s.referralMoves.status, "CODE"), lt(s.referralMoves.codeExpiresAt, new Date())));
 

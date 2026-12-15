@@ -11,7 +11,8 @@ export async function Header({ locale }: { locale: Locale }) {
   const [t, st] = [getDict(locale), await getSettings()];
   const links = [
     { href: `/${locale}/courses`, label: t.nav.courses },
-    { href: `/${locale}#directions`, label: t.nav.directions },
+    { href: `/${locale}/services`, label: t.nav.services },
+    { href: `/${locale}#directions`, label: t.nav.directions, wide: true },
     { href: `/${locale}/verify`, label: t.nav.verify },
     { href: `/${locale}#reviews`, label: t.nav.reviews, wide: true },
     { href: `/${locale}/blog`, label: t.nav.blog },

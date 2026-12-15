@@ -37,6 +37,10 @@ export async function markPaid(paymentId: string, providerRef?: string, provider
     .where(and(eq(s.payments.id, p.id), ne(s.payments.status, "PAID"))).returning({ id: s.payments.id });
   if (!won) return p;
 
+  if (p.agentBotId) { // ALTA Agent subscription: one more month for the assistant
+    const { extendBot } = await import("@/lib/agent/core");
+    await extendBot(p.agentBotId);
+  }
   let activated: { code: string; title: L10n } | null = null; // the course, when this payment activated the training
   if (p.applicationId) {
     const [app] = await db.select().from(s.applications).where(eq(s.applications.id, p.applicationId)).limit(1);
@@ -65,6 +69,7 @@ export async function markPaid(paymentId: string, providerRef?: string, provider
   }
   await sendMail(st.adminEmail, `Վճարում՝ ${money(p.amount)}`, emailHtml("Ստացվել է վճարում", [`${u?.name ?? ""} · ${u?.email ?? ""}`, p.description, `Եղանակ՝ ${p.method}`], { label: "Ադմին", url: `${site}/admin/payments` }));
   await notifyAdminWhatsApp(`Նոր վճարում՝ ${money(p.amount)} · ${u?.name ?? ""} · ${p.description} · ${tr(st.site.name, "hy")}`);
+  if (p.agentBotId) return p; // not a course payment: no CRM stage change, no referral bonus
   await syncLeadForUser(p.userId); // CRM: lead → WON + welcome message
   await accrueForPayment(p.id); // referral programme: the inviter's bonus (waits until it is confirmed)
   return p;
@@ -84,6 +89,10 @@ export async function markRefunded(paymentId: string) {
   if (!p || p.status !== "PAID") return p;
   const [won] = await db.update(s.payments).set({ status: "REFUNDED" }).where(and(eq(s.payments.id, p.id), eq(s.payments.status, "PAID"))).returning({ id: s.payments.id });
   if (!won) return p;
+  if (p.agentBotId) { // ALTA Agent: the refunded month is taken back
+    const [b] = await db.select().from(s.agentBots).where(eq(s.agentBots.id, p.agentBotId)).limit(1);
+    if (b?.paidUntil) await db.update(s.agentBots).set({ paidUntil: new Date(b.paidUntil.getTime() - 30 * 86_400_000) }).where(eq(s.agentBots.id, b.id));
+  }
   await reverseForPayment(p.id); // referral programme: the inviter's bonus from this payment is cancelled / taken back
   if (p.method !== "BONUS") await notifyStudent(p, "refund");
   return p;

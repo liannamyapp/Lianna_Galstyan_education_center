@@ -43,6 +43,8 @@ export const users = pgTable("users", {
   /** random browser id (httpOnly cookie) and network hash seen at sign-up — only compared, never shown */
   signupDevice: text("signup_device"),
   signupIpHash: text("signup_ip_hash"),
+  /** when this account used its free ALTA Agent month (given once) */
+  agentTrialAt: timestamp("agent_trial_at", { withTimezone: true }),
   createdAt: created(),
 }, (t) => [index("users_referred_by_idx").on(t.referredById), uniqueIndex("users_referral_code_idx").on(t.referralCode)]);
 
@@ -168,6 +170,8 @@ export const payments = pgTable("payments", {
   orderNo: serial("order_no").notNull().unique(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   applicationId: text("application_id").references(() => applications.id, { onDelete: "set null" }),
+  /** ALTA Agent subscription month paid by this payment (null for course payments) */
+  agentBotId: text("agent_bot_id"),
   amount: integer("amount").notNull(),
   currency: text("currency").notNull().default("AMD"),
   method: payMethodEnum("method").notNull(),
@@ -533,6 +537,68 @@ export const auditLog = pgTable("audit_log", {
   meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: created(),
 }, (t) => [index("audit_log_target_idx").on(t.target, t.createdAt)]);
+
+/* ---------------- ALTA Agent (AI assistant for other businesses, monthly subscription) ---------------- */
+/** One AI assistant of one business. The owner is a site user; `internal` bots (ALTA's own) never pay. */
+export const agentBots = pgTable("agent_bots", {
+  id: id(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** public key used by the site widget (never a secret) */
+  publicKey: text("public_key").notNull().unique(),
+  name: text("name").notNull(),
+  businessName: text("business_name").notNull(),
+  /** start | business | pro */
+  plan: text("plan").notNull().default("business"),
+  /** ALTA's own assistant: free forever, no limits */
+  internal: boolean("internal").notNull().default(false),
+  paused: boolean("paused").notNull().default(false),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }).notNull(),
+  paidUntil: timestamp("paid_until", { withTimezone: true }),
+  instructions: text("instructions").notNull().default(""),
+  knowledge: text("knowledge").notNull().default(""),
+  welcome: text("welcome").notNull().default(""),
+  color: text("color").notNull().default("#0f2440"),
+  /** e-mail that receives new contacts collected by the assistant */
+  leadEmail: text("lead_email"),
+  /** sites allowed to show the widget (one host per line); empty = any */
+  domains: text("domains").notNull().default(""),
+  telegramTokenEnc: text("telegram_token_enc"),
+  telegramUsername: text("telegram_username"),
+  telegramSecret: text("telegram_secret"),
+  waPhoneId: text("wa_phone_id"),
+  waTokenEnc: text("wa_token_enc"),
+  waVerifyToken: text("wa_verify_token"),
+  /** AI replies used in the current calendar month (YYYY-MM) */
+  usageMonth: text("usage_month").notNull().default(""),
+  usageCount: integer("usage_count").notNull().default(0),
+  reminders: jsonb("reminders").$type<string[]>().notNull().default([]),
+  createdAt: created(),
+}, (t) => [index("agent_bots_owner_idx").on(t.ownerId)]);
+
+export const agentConversations = pgTable("agent_conversations", {
+  id: id(),
+  botId: text("bot_id").notNull().references(() => agentBots.id, { onDelete: "cascade" }),
+  /** web | telegram | whatsapp */
+  channel: text("channel").notNull(),
+  /** visitor token, Telegram chat id or WhatsApp number */
+  externalId: text("external_id").notNull(),
+  name: text("name"),
+  contact: text("contact"),
+  /** the business answers itself: the assistant stays silent */
+  humanMode: boolean("human_mode").notNull().default(false),
+  unread: integer("unread").notNull().default(0),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: created(),
+}, (t) => [uniqueIndex("agent_conv_ext_idx").on(t.botId, t.channel, t.externalId), index("agent_conv_last_idx").on(t.botId, t.lastMessageAt)]);
+
+export const agentMessages = pgTable("agent_messages", {
+  id: id(),
+  conversationId: text("conversation_id").notNull().references(() => agentConversations.id, { onDelete: "cascade" }),
+  /** user | assistant | operator */
+  role: text("role").notNull(),
+  body: text("body").notNull(),
+  createdAt: created(),
+}, (t) => [index("agent_messages_conv_idx").on(t.conversationId, t.createdAt)]);
 
 export const referralBonusesRel = relations(referralBonuses, ({ one }) => ({
   referrer: one(users, { fields: [referralBonuses.referrerId], references: [users.id], relationName: "bonusReferrer" }),

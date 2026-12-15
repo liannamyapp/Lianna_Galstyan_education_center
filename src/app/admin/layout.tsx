@@ -18,6 +18,7 @@ const nav: [string, string, string][] = [
   ["/admin/students", "Ունկնդիրներ", "users"],
   ["/admin/payments", "Վճարումներ", "card"],
   ["/admin/referrals", "Ռեֆերալ ծրագիր", "wallet"],
+  ["/admin/agent", "ALTA Agent · բաժանորդներ", "sparkles"],
   ["/admin/reviews", "Կարծիքներ", "star"],
   ["/admin/chats", "Չատեր", "chat"],
   ["/admin/messages", "Հաղորդագրություններ", "mail"],

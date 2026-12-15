@@ -67,7 +67,7 @@ export default async function Account({ params, searchParams }: { params: Promis
     if (a.status === "INTERVIEW") return { done: 1, key: "INTERVIEW" } as const;
     return { done: 1, key: "NEW" } as const;
   };
-  const nav = [["overview", t.account.dashboard, "chart"], ["notifications", `${t.account.notifTitle}${unreadIds.length ? ` (${unreadIds.length})` : ""}`, "mail"], ["payments", t.account.payments, "card"], ["documents", t.account.documents, "file"], ["review", t.account.myReview, "star"], ["profile", t.account.profile, "users"], [`/${locale}/account/journal`, t.journal.title, "book"], ...(st.referral.enabled ? [[`/${locale}/account/referral`, t.referral.navLabel, "wallet"]] : [])];
+  const nav = [["overview", t.account.dashboard, "chart"], ["notifications", `${t.account.notifTitle}${unreadIds.length ? ` (${unreadIds.length})` : ""}`, "mail"], ["payments", t.account.payments, "card"], ["documents", t.account.documents, "file"], ["review", t.account.myReview, "star"], ["profile", t.account.profile, "users"], [`/${locale}/account/journal`, t.journal.title, "book"], ...(st.referral.enabled ? [[`/${locale}/account/referral`, t.referral.navLabel, "wallet"]] : []), [`/${locale}/account/agent`, "ALTA Agent", "sparkles"]];
 
   return (
     <div className="container-x flex flex-wrap items-start gap-7 pt-9">
