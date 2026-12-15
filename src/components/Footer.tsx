@@ -1,7 +1,7 @@
 import { ameriaEnabled, idramEnabled } from "@/lib/payments";
 import Link from "next/link";
 import { getDict, tr, type Locale } from "@/lib/i18n";
-import { getSettings } from "@/lib/settings";
+import { getSettings, telegramLink } from "@/lib/settings";
 import { Icon } from "./Icon";
 
 export async function Footer({ locale }: { locale: Locale }) {
@@ -9,7 +9,7 @@ export async function Footer({ locale }: { locale: Locale }) {
   const st = await getSettings();
   const c = st.contacts;
   const social = [
-    c.telegram && { href: `https://t.me/${c.telegram.replace(/^@/, "")}`, icon: "telegram", label: "Telegram" },
+    c.telegram && { href: telegramLink(c.telegram), icon: "telegram", label: "Telegram" },
     c.whatsapp && { href: `https://wa.me/${c.whatsapp.replace(/\D/g, "")}`, icon: "whatsapp", label: "WhatsApp" },
     c.instagram && { href: c.instagram, icon: "instagram", label: "Instagram" },
     c.facebook && { href: c.facebook, icon: "facebook", label: "Facebook" },

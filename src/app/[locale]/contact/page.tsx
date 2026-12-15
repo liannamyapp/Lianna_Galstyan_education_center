@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getDict, tr, type Locale } from "@/lib/i18n";
-import { getSettings } from "@/lib/settings";
+import { getSettings, telegramLink } from "@/lib/settings";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "@/components/Icon";
@@ -18,11 +18,12 @@ export default async function Contact({ params }: { params: Promise<{ locale: Lo
   const t = getDict(locale);
   const st = await getSettings();
   const c = st.contacts;
+  const tgLabel: Record<string, string> = { hy: "Telegram · միջազգային զանգեր", ru: "Telegram · международные звонки", en: "Telegram · international calls" };
   const items = [
     c.phone && { icon: "phone", label: c.phone, href: `tel:${c.phone.replace(/\s/g, "")}` },
     c.email && { icon: "mail", label: c.email, href: `mailto:${c.email}` },
     c.whatsapp && { icon: "whatsapp", label: "WhatsApp", href: `https://wa.me/${c.whatsapp.replace(/\D/g, "")}` },
-    c.telegram && { icon: "telegram", label: `@${c.telegram.replace(/^@/, "")}`, href: `https://t.me/${c.telegram.replace(/^@/, "")}` },
+    c.telegram && { icon: "telegram", label: tgLabel[locale], href: telegramLink(c.telegram) },
   ].filter(Boolean) as { icon: string; label: string; href: string }[];
   return (
     <div className="container-x flex flex-wrap gap-10 pt-16">

@@ -62,7 +62,7 @@ export const defaultSettings: SiteSettings = {
   contacts: {
     phone: "+374 41 017066",
     email: "info@altaacademy.am",
-    telegram: "G_liann",
+    telegram: "+37441017066",
     whatsapp: "37441017066",
     instagram: "",
     facebook: "",
@@ -103,9 +103,12 @@ const cachedSettings = unstable_cache(
     for (const k of Object.keys(out.site.name) as (keyof L10n)[]) {
       if (oldNames.includes(String(out.site.name[k]).trim())) out.site.name[k] = defaultSettings.site.name[k];
     }
+    // ALTA's Telegram is the 041 017066 account (also used for international calls); the founder's personal
+    // account and old number must never appear on the site.
+    if (/^@?g_liann$/i.test(out.contacts.telegram.trim()) || /77\s?053\s?446/.test(out.contacts.telegram)) out.contacts.telegram = defaultSettings.contacts.telegram;
     return out;
   },
-  ["site-settings", "v3"],
+  ["site-settings", "v4"],
   { tags: ["settings"], revalidate: 3600 }
 );
 
@@ -114,4 +117,10 @@ export async function getSettings(): Promise<SiteSettings> {
   // defaults are merged again outside the cache: a value cached by an older version of the site (kept across deploys)
   // may lack settings added later, e.g. `referral`
   try { return merge(defaultSettings, await cachedSettings()); } catch (e) { console.error("[settings]", (e as Error).message); return defaultSettings; }
+}
+
+/** Telegram contact: a username ("alta_academy") or a phone number ("+37441017066"). */
+export function telegramLink(v: string) {
+  const t = v.trim().replace(/^@/, "");
+  return /^\+?\d{8,15}$/.test(t.replace(/[\s-]/g, "")) ? `https://t.me/+${t.replace(/\D/g, "")}` : `https://t.me/${t}`;
 }
