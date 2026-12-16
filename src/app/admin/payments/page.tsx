@@ -57,5 +57,5 @@ export default async function Payments({ searchParams }: { searchParams: Promise
 /** Short line of what Inecobank answered last (order status, code, reason), for checking card payments. */
 function bankLine(d: unknown) {
   const x = (d ?? {}) as Record<string, unknown>;
-  return [x.orderNumber !== undefined && `№ ${x.orderNumber}`, x.orderStatus !== undefined && `status ${x.orderStatus}`, x.actionCode !== undefined && `code ${x.actionCode}`, x.actionCodeDescription || x.errorMessage].filter(Boolean).join(" · ") || "—";
+  return [x.orderNumber !== undefined && `№ ${x.orderNumber}`, x.orderStatus !== undefined && `status ${x.orderStatus}`, x.errorCode !== undefined && `err ${x.errorCode}`, x.actionCode !== undefined && `code ${x.actionCode}`, x.actionCodeDescription || x.errorMessage].filter(Boolean).join(" · ") || "—";
 }
