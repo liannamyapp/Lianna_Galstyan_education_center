@@ -577,7 +577,11 @@
     "clientGuardian": "{relation}, acting for the learner",
     "adultOk": "The learner is an adult and signs the agreement themselves.",
     "waitingLearner": "The learner has not signed the agreement yet. They can sign it in their account; you can send a reminder from Applications.",
-    "noOnSign": "assigned on signing"
+    "noOnSign": "assigned on signing",
+    "account": "Account No.",
+    "signatureAlt": "Signature",
+    "sealAlt": "Stamp",
+    "sealPlace": "Stamp"
   },
   "journal": {
     "title": "Electronic journal",

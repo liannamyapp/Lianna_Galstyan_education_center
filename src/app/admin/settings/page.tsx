@@ -67,6 +67,12 @@ export default async function Settings() {
           <div className="flex flex-col gap-4">
             <L10nInput name="entity" label="Իրավաբանական անվանում" value={st.legal.entity} required />
             <Field label="ՀՎՀՀ"><input name="tin" defaultValue={st.legal.tin} className="input max-w-[240px]" /></Field>
+            <Field label="Պայմանագրում Կատարողի անվանումը"><input name="brand" defaultValue={st.legal.brand} className="input max-w-[320px]" /></Field>
+            <L10nInput name="bankName" label="Բանկ" value={st.legal.bankName} />
+            <Field label="Ընթացիկ հաշվեհամար (պայմանագրում՝ փոխանցումով վճարման համար)"><input name="account" defaultValue={st.legal.account} inputMode="numeric" className="input max-w-[320px]" /></Field>
+            <L10nInput name="signer" label="Ստորագրող (պաշտոն և անուն)" value={st.legal.signer} />
+            <Field label="Ստորագրության նկարի հղում (PNG՝ թափանցիկ ֆոնով, ըստ ցանկության)"><input name="signatureUrl" defaultValue={st.legal.signatureUrl} className="input" /></Field>
+            <Field label="Կնիքի նկարի հղում (PNG՝ թափանցիկ ֆոնով)"><input name="sealUrl" defaultValue={st.legal.sealUrl} className="input" /></Field>
             <L10nInput name="endorsement" label="ԿԳՄՍՆ երաշխավորություն (լրացրեք ստանալուց հետո, օր.՝ «Երաշխավորված է ԿԳՄՍՆ կողմից, հրաման № …»)" value={st.legal.endorsement} />
           </div>
         </AdminCard>

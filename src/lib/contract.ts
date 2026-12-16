@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { db, s } from "@/db";
 import type { L10n } from "@/db/schema";
 import { getPage } from "@/lib/data";
+import { getSettings } from "@/lib/settings";
 import { locales, type Locale } from "@/lib/i18n";
 import { date, money } from "@/lib/format";
 import { CONTRACT_TEMPLATE } from "@/lib/contract-template";
@@ -67,10 +68,10 @@ export function drawBlanks(html: string) {
 
 /** Current contract text: the admin-edited page when it is a template, otherwise the built-in one. */
 export async function contractTemplate(): Promise<L10n> {
-  const page = await getPage("contract");
+  const [page, st] = await Promise.all([getPage("contract"), getSettings()]);
   const out = { ...CONTRACT_TEMPLATE } as L10n;
   if (page) for (const l of locales) if (page.body[l]?.includes("{{")) out[l] = page.body[l];
-  for (const l of locales) out[l] = withProClauses(out[l], l); // Pro / diploma clauses (Dec 2026), added once if missing
+  for (const l of locales) out[l] = withBankClause(withProClauses(out[l], l), l, st); // Pro / diploma clauses (Dec 2026) and the bank account
   return out;
 }
 
@@ -89,10 +90,33 @@ export async function nextContractNo() {
   return `${prefix}${String(n).padStart(3, "0")}`;
 }
 
-/** The Provider's block on the agreement, from site settings. */
-export function providerParty(st: { legal: { entity: L10n; tin: string; address: L10n }; contacts: { email: string; phone: string } }, l: Locale, t: Record<string, string>) {
+type LegalLike = { legal: { entity: L10n; tin: string; address: L10n; brand: string; bankName: L10n; account: string; signer: L10n; signatureUrl: string; sealUrl: string }; contacts: { email: string; phone: string } };
+
+/** The Provider's block on the agreement, from site settings: ALTA Academy, TIN, address, bank account, director. */
+export function providerParty(st: LegalLike, l: Locale, t: Record<string, string>) {
+  const g = st.legal;
   return {
-    name: esc(st.legal.entity[l] || st.legal.entity.hy),
-    lines: [esc(t.trading), `${esc(t.tin)} ${esc(st.legal.tin)}`, esc(st.legal.address[l] || st.legal.address.hy), `${esc(st.contacts.email)} · ${esc(st.contacts.phone)}`],
+    name: esc(g.brand || "ALTA Academy"),
+    lines: [
+      `${esc(t.tin)} ${esc(g.tin)}`,
+      esc(g.address[l] || g.address.hy),
+      ...(g.account ? [`${esc(t.account)} ${esc(g.account)} · ${esc(g.bankName[l] || g.bankName.hy)}`] : []),
+      esc(g.signer[l] || g.signer.hy),
+      `${esc(st.contacts.email)} · ${esc(st.contacts.phone)}`,
+    ],
+    signer: esc(g.signer[l] || g.signer.hy),
+    signatureUrl: g.signatureUrl || "",
+    sealUrl: g.sealUrl || "",
   };
+}
+
+const BANK_CLAUSE: Record<Locale, (bank: string, acc: string) => string> = {
+  hy: (b, a) => `4.1. Վճարումը կատարվում է կայքում՝ բանկային քարտով կամ Idram-ով, կամ անկանխիկ փոխանցմամբ Կատարողի ընթացիկ հաշվին՝ ${b}, հ/հ ${a}։ Փոխանցման նպատակում նշվում են պայմանագրի համարը և Պատվիրատուի (ունկնդրի) անունը, ազգանունը։`,
+  ru: (b, a) => `4.1. Оплата производится на сайте банковской картой или Idram либо безналичным переводом на текущий счёт Исполнителя: ${b}, р/с ${a}. В назначении платежа указываются номер договора и имя, фамилия Заказчика (слушателя).`,
+  en: (b, a) => `4.1. Payment is made on the website by bank card or Idram, or by bank transfer to the Provider's current account: ${b}, account No. ${a}. The payment reference must state the agreement number and the Client's (learner's) full name.`,
+};
+/** Clause 4.1 with the Provider's current account, so a learner may also pay by ordinary bank transfer. */
+export function withBankClause(text: string, l: Locale, st: LegalLike) {
+  if (!st.legal.account) return text;
+  return text.replace(/^4\.1\. .*$/m, BANK_CLAUSE[l](st.legal.bankName[l] || st.legal.bankName.hy, st.legal.account));
 }

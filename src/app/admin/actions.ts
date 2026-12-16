@@ -484,7 +484,11 @@ export async function saveSettings(_: ActionResult, fd: FormData): Promise<Actio
         phone: str(fd, "phone"), email: str(fd, "email"), telegram: str(fd, "telegram"), whatsapp: str(fd, "whatsapp"),
         instagram: str(fd, "instagram"), facebook: str(fd, "facebook"), city: l10n(fd, "city"),
       },
-      legal: { entity: l10n(fd, "entity"), tin: str(fd, "tin"), endorsement: l10n(fd, "endorsement") },
+      legal: {
+        entity: l10n(fd, "entity"), tin: str(fd, "tin"), endorsement: l10n(fd, "endorsement"),
+        brand: str(fd, "brand") || "ALTA Academy", bankName: l10n(fd, "bankName"), account: str(fd, "account").replace(/\s+/g, ""),
+        signer: l10n(fd, "signer"), signatureUrl: str(fd, "signatureUrl"), sealUrl: str(fd, "sealUrl"),
+      },
       payments: { card: bool(fd, "payCard"), idram: bool(fd, "payIdram"), reminderDays: Math.min(20, Math.max(1, num(fd, "reminderDays", 5))), graceDays: Math.min(60, Math.max(0, num(fd, "graceDays", 7))) },
       adminEmail: str(fd, "adminEmail"),
     };

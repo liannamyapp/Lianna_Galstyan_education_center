@@ -2,6 +2,7 @@ import type { Locale } from "@/lib/i18n";
 
 type Labels = Record<string, string>;
 type Party = { name: string; lines: string[] };
+type Provider = Party & { signer?: string; signatureUrl?: string; sealUrl?: string };
 
 const TZ = "Asia/Yerevan";
 const INTL: Record<Locale, string> = { hy: "hy-AM", ru: "ru-RU", en: "en-GB" };
@@ -23,7 +24,7 @@ export function ContractDocument({
   no: string;
   /** HTML (escaped text or a blank) */
   dateText: string;
-  provider: Party;
+  provider: Provider;
   client: Party;
   bodyHtml: string;
   sample: boolean;
@@ -80,7 +81,16 @@ export function ContractDocument({
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-[#e6ecf4] p-5">
               <p className="m-0 text-[11px] font-semibold tracking-[0.18em] text-gold-700 uppercase">{t.provider}</p>
-              <p className="mt-2 mb-3 font-semibold text-navy-900" dangerouslySetInnerHTML={{ __html: provider.name }} />
+              <p className="mt-2 mb-1 font-semibold text-navy-900" dangerouslySetInnerHTML={{ __html: provider.name }} />
+              {provider.signer && <p className="m-0 text-[13.5px] text-[#4a5568]" dangerouslySetInnerHTML={{ __html: provider.signer }} />}
+              <div className="relative mt-3 mb-3 flex h-[84px] items-end gap-4">
+                <div className="flex h-full min-w-[150px] flex-col justify-end border-b border-[#9aa6b6]">
+                  {provider.signatureUrl ? <img src={provider.signatureUrl} alt={t.signatureAlt} className="max-h-[70px] w-auto self-start object-contain" /> : null}
+                </div>
+                {provider.sealUrl
+                  ? <img src={provider.sealUrl} alt={t.sealAlt} className="h-[84px] w-[84px] object-contain opacity-90" />
+                  : <span className="pb-1 text-[12.5px] text-muted">{t.sealPlace}</span>}
+              </div>
               <span className="inline-flex items-center gap-2 rounded-full bg-[#e3f1e6] px-3 py-1.5 text-[12.5px] font-semibold text-[#1f5f33]">✓ {t.providerSigned}</span>
             </div>
             <div className="rounded-2xl border border-[#e6ecf4] p-5">

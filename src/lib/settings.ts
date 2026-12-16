@@ -9,7 +9,16 @@ export type SiteSettings = {
   stats: { value: string; label: L10n }[];
   instructor: { name: L10n; role: L10n; bio: L10n; photoUrl: string; tags: string[] };
   contacts: { phone: string; email: string; telegram: string; whatsapp: string; instagram: string; facebook: string; city: L10n };
-  legal: { entity: L10n; tin: string; endorsement: L10n; address: L10n };
+  legal: {
+    entity: L10n; tin: string; endorsement: L10n; address: L10n;
+    /** name of the provider on agreements (the brand the ԱՁ works under) */
+    brand: string;
+    bankName: L10n; account: string;
+    /** title and name of the person who signs for the provider */
+    signer: L10n;
+    /** optional images (uploaded later): handwritten signature and stamp */
+    signatureUrl: string; sealUrl: string;
+  };
   payments: { card: boolean; idram: boolean; reminderDays: number; graceDays: number };
   /** e-journal: certificate thresholds in percent */
   journal: { attendanceMin: number; resultMin: number };
@@ -73,6 +82,12 @@ export const defaultSettings: SiteSettings = {
     tin: "58229843",
     endorsement: L("", "", ""),
     address: L("ք. Երևան, Արաբկիր, Ադոնցի 7", "г. Ереван, Арабкир, ул. Адонца 7", "7 Adonts St, Arabkir, Yerevan"),
+    brand: "ALTA Academy",
+    bankName: L("«Ինեկոբանկ» ՓԲԸ", "ЗАО «Инекобанк»", "Inecobank CJSC"),
+    account: "2052832708381001",
+    signer: L("Հիմնադիր տնօրեն՝ Լ. Գալստյան", "Директор-основатель Л. Галстян", "Founding Director L. Galstyan"),
+    signatureUrl: "",
+    sealUrl: "",
   },
   payments: { card: true, idram: true, reminderDays: 5, graceDays: 7 },
   journal: { attendanceMin: 80, resultMin: 60 },
