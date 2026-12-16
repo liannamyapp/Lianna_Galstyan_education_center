@@ -35,7 +35,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
             <tr key={p.id}>
               <td data-label="№" className={td}>{p.orderNo}</td><td data-label="Ամսաթիվ" className={td}>{dateShort(p.paidAt ?? p.createdAt)}</td>
               <td data-label="Ունկնդիր" className={td}>{p.user.name}<br /><span className="text-muted">{p.user.email}</span></td>
-              <td data-label="Նկարագրություն" className={td}>{p.description}</td><td data-label="Գումար" className={`${td} whitespace-nowrap font-semibold`}>{money(p.amount)}</td><td data-label="Եղանակ" className={td}>{p.method === "BONUS" ? "Բոնուս (զեղչ)" : p.method}</td>
+              <td data-label="Նկարագրություն" className={td}>{p.description}{p.method === "CARD" && p.providerData ? <span className="mt-1 block text-[12px] text-muted">Բանկ՝ {bankLine(p.providerData)}</span> : null}</td><td data-label="Գումար" className={`${td} whitespace-nowrap font-semibold`}>{money(p.amount)}</td><td data-label="Եղանակ" className={td}>{p.method === "BONUS" ? "Բոնուս (զեղչ)" : p.method}</td>
               <td data-label="Կարգավիճակ" className={td}><span className={`chip font-semibold ${badge[p.status]}`}>{payStatusHy[p.status]}</span></td>
               <td data-label="" className={td}>
                 <form action={setPaymentStatus} className="flex flex-wrap gap-x-3 gap-y-1.5">
@@ -52,4 +52,10 @@ export default async function Payments({ searchParams }: { searchParams: Promise
       </div>
     </>
   );
+}
+
+/** Short line of what Inecobank answered last (order status, code, reason), for checking card payments. */
+function bankLine(d: unknown) {
+  const x = (d ?? {}) as Record<string, unknown>;
+  return [x.orderStatus !== undefined && `status ${x.orderStatus}`, x.actionCode !== undefined && `code ${x.actionCode}`, x.actionCodeDescription || x.errorMessage].filter(Boolean).join(" · ") || "—";
 }

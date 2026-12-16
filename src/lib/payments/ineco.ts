@@ -93,6 +93,10 @@ export async function syncInecoPayment(p: { id: string; orderNo: number; amount:
   const { markFailed, markPaid } = await import("@/lib/payments");
   const st = await inecoStatus(p.providerRef, locale);
   const sameOrder = inecoOrderNoOf(st.orderNumber) === p.orderNo;
+  const { db, s } = await import("@/db");
+  const { and, eq } = await import("drizzle-orm");
+  // keep the bank's last answer on the still-pending payment, so the admin can see why it has not moved
+  await db.update(s.payments).set({ providerData: st.raw }).where(and(eq(s.payments.id, p.id), eq(s.payments.status, "PENDING")));
   if (!st.ok || !sameOrder) return;
   if (st.orderStatus === 2 && st.amount === p.amount) await markPaid(p.id, p.providerRef, st.raw);
   else if (st.orderStatus === 3 || st.orderStatus === 6) await markFailed(p.id, st.raw);
