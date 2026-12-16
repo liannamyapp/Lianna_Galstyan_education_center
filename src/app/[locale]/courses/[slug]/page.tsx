@@ -23,7 +23,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
   const { locale, slug } = await params;
   const c = await getCourse(slug);
   if (!c) return {};
-  return pageMeta({ locale, path: `/courses/${slug}`, title: `${tr(c.title, locale)} (${c.code})`, description: tr(c.summary, locale), image: c.imageUrl ?? undefined });
+  // search-friendly title: "<course> — course in Yerevan and online" instead of the internal group code
+  const s = getDict(locale).seo;
+  const name = tr(c.title, locale);
+  const summary = tr(c.summary, locale).trim();
+  const description = summary.length >= 110 ? summary : `${summary} ${s.courseTail}`.trim();
+  return pageMeta({ locale, path: `/courses/${slug}`, title: `${name} — ${s.courseSuffix}`, description, image: c.imageUrl ?? undefined });
 }
 
 export default async function CoursePage({ params }: { params: Promise<{ locale: Locale; slug: string }> }) {
