@@ -61,7 +61,8 @@ export async function inecoStatus(orderId: string, locale = "hy") {
   const d = await call("getOrderStatusExtended.do", { orderId, language: locale === "ru" ? "ru" : locale === "en" ? "en" : "hy" });
   return {
     raw: d,
-    ok: String(d.errorCode ?? "0") === "0",
+    // errorCode 2 = "order declined" — still a valid answer about the order, so it counts as a readable status
+    ok: ["0", "2"].includes(String(d.errorCode ?? "0")) && d.orderStatus !== undefined && d.orderStatus !== null,
     orderStatus: d.orderStatus === undefined || d.orderStatus === null ? null : Number(d.orderStatus),
     orderNumber: d.orderNumber,
     amount: Number(d.amount) / mult(), // back in whole drams
