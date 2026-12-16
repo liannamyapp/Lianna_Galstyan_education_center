@@ -20,6 +20,7 @@ const nav: [string, string, string][] = [
   ["/admin/referrals", "Ռեֆերալ ծրագիր", "wallet"],
   ["/admin/agent", "ALTA Agent · բաժանորդներ", "sparkles"],
   ["/admin/reviews", "Կարծիքներ", "star"],
+  ["/admin/assistant", "Օգնականի զրույցներ", "sparkles"],
   ["/admin/chats", "Չատեր", "chat"],
   ["/admin/messages", "Հաղորդագրություններ", "mail"],
   ["/admin/directions", "Ուղղություններ", "globe"],
@@ -39,11 +40,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const me = await requireAdmin();
   const unreadChats = await db.select({ n: sql<number>`count(*)::int` }).from(s.chatThreads)
     .where(and(eq(s.chatThreads.status, "open"), gt(s.chatThreads.adminUnread, 0))).then((r) => r[0]?.n ?? 0).catch(() => 0);
+  // unread messages in the conversations of ALTA's own (free, internal) assistants
+  const assistantUnread = await db.select({ n: sql<number>`coalesce(sum(${s.agentConversations.unread}), 0)::int` }).from(s.agentConversations)
+    .innerJoin(s.agentBots, eq(s.agentBots.id, s.agentConversations.botId)).where(eq(s.agentBots.internal, true)).then((r) => r[0]?.n ?? 0).catch(() => 0);
   const [{ n: freshApps } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.applications).where(inArray(s.applications.status, ["NEW", "INTERVIEW"])).catch(() => []);
   // open withdrawal requests and frozen bonuses need the admin's decision
   const refTodo = await db.execute(sql`select ((select count(*) from referral_moves where status = 'PENDING') + (select count(*) from referral_bonuses where status = 'HELD'))::int as n`)
     .then((r) => Number((r.rows[0] as { n?: number } | undefined)?.n ?? 0)).catch(() => 0);
-  const items = nav.map(([href, label, icon]) => [href, href === "/admin/chats" && unreadChats ? `${label} (${unreadChats})` : href === "/admin/applications" && freshApps ? `${label} (${freshApps})` : href === "/admin/referrals" && refTodo ? `${label} (${refTodo})` : label, icon] as [string, string, string]);
+  const items = nav.map(([href, label, icon]) => [href, href === "/admin/chats" && unreadChats ? `${label} (${unreadChats})` : href === "/admin/assistant" && assistantUnread ? `${label} (${assistantUnread})` : href === "/admin/applications" && freshApps ? `${label} (${freshApps})` : href === "/admin/referrals" && refTodo ? `${label} (${refTodo})` : label, icon] as [string, string, string]);
   return (
     <html lang="hy">
       <body className="bg-[#f3f1ec]">
