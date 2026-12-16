@@ -98,13 +98,14 @@ export function providerParty(st: LegalLike, l: Locale, t: Record<string, string
   return {
     name: esc(g.brand || "ALTA Academy"),
     lines: [
+      esc(g.entity[l] || g.entity.hy), // the legal person behind the brand (ALTA Academy has no registration of its own)
       `${esc(t.tin)} ${esc(g.tin)}`,
       esc(g.address[l] || g.address.hy),
       ...(g.account ? [`${esc(t.account)} ${esc(g.account)} · ${esc(g.bankName[l] || g.bankName.hy)}`] : []),
       esc(g.signer[l] || g.signer.hy),
       `${esc(st.contacts.email)} · ${esc(st.contacts.phone)}`,
     ],
-    signer: esc(g.signer[l] || g.signer.hy),
+    signer: `${esc(g.entity[l] || g.entity.hy)}<br />${esc(g.signer[l] || g.signer.hy)}`,
     signatureUrl: g.signatureUrl || "",
     sealUrl: g.sealUrl || "",
   };
