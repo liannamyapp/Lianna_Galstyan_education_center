@@ -537,9 +537,10 @@ export async function clearMyTestData(_: ActionResult, fd: FormData): Promise<Ac
     await db.delete(s.reviews).where(eq(s.reviews.userId, me.id));
     await db.delete(s.applications).where(eq(s.applications.userId, me.id));
     await db.delete(s.leads).where(eq(s.leads.userId, me.id));
+    await db.delete(s.notifications).where(eq(s.notifications.userId, me.id)); // "application received", "contract signed"… of the test runs
     refresh("reviews");
     for (const path of ["/admin/students", "/admin/payments", "/admin/applications", "/admin/reviews", "/admin"]) revalidatePath(path);
-    return ok("Ձեր փորձնական հայտերը, վճարումները և կարծիքները ջնջված են");
+    return ok("Ձեր փորձնական հայտերը, վճարումները, պայմանագրերը, ծանուցումները և կարծիքները ջնջված են");
   } catch (e) { return fail(e); }
 }
 
