@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import "../globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { Chat } from "@/components/chat/Chat";
 import { htmlLang, isLocale, locales, tr } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/seo";
@@ -51,10 +50,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Header locale={locale} />
           <main id="main">{children}</main>
           <Footer locale={locale} />
-          {/* the site chat is ALTA's own ALTA Agent assistant (its public key in Vercel → SITE_AGENT_KEY); without it, the old live chat */}
-          {process.env.SITE_AGENT_KEY
-            ? <Script src="/api/agent/widget.js" data-key={process.env.SITE_AGENT_KEY} data-lang={locale} strategy="afterInteractive" />
-            : <Chat locale={locale} />}
+          {/* the site chat is ALTA's own ALTA Agent assistant (its public key in Vercel → SITE_AGENT_KEY) */}
+          {process.env.SITE_AGENT_KEY && <Script src="/api/agent/widget.js" data-key={process.env.SITE_AGENT_KEY} data-lang={locale} strategy="afterInteractive" />}
         </CurrencyProvider>
       </body>
     </html>

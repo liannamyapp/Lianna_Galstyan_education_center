@@ -8,7 +8,7 @@ import { db, s } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getDict, isLocale } from "@/lib/i18n";
 import { str } from "@/lib/validate";
-import { hashIp } from "@/lib/chat";
+import { hashIp } from "@/lib/hash";
 import { hyToLatin } from "@/lib/translit";
 import type { ActionResult } from "@/components/ActionForm";
 

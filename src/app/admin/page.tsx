@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, gte, sql, and, gt, notInArray } from "drizzle-orm";
+import { desc, eq, gte, sql, and, notInArray } from "drizzle-orm";
 import { db, s } from "@/db";
 import { money, dateShort } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -22,7 +22,7 @@ export default async function Dashboard() {
     db.query.applications.findMany({ where: notInArray(s.applications.status, ["REJECTED", "CANCELLED"]), orderBy: [desc(s.applications.createdAt)], with: { user: true, course: true, group: true, payments: true } }),
     db.select({ userId: s.certificates.userId, courseId: s.certificates.courseId, revoked: s.certificates.revoked, receivedAt: s.certificates.receivedAt }).from(s.certificates),
     db.query.applications.findMany({ orderBy: [desc(s.applications.createdAt)], limit: 8, with: { user: true, course: true } }),
-    db.select({ n: sql<number>`count(*)::int` }).from(s.chatThreads).where(and(eq(s.chatThreads.status, "open"), gt(s.chatThreads.adminUnread, 0))),
+    db.select({ n: sql<number>`coalesce(sum(${s.agentConversations.unread}), 0)::int` }).from(s.agentConversations).innerJoin(s.agentBots, eq(s.agentBots.id, s.agentConversations.botId)).where(eq(s.agentBots.internal, true)),
     db.select({ n: sql<number>`count(*)::int` }).from(s.messages).where(eq(s.messages.handled, false)),
   ]);
   const cfg = settings.payments;
@@ -44,7 +44,7 @@ export default async function Dashboard() {
     { title: "Կնքել են, բայց 3+ օր չեն վճարել", hint: "Ավտոմատ հիշեցում են ստացել․ զանգահարեք և ընդունեք վճարումը", apps: stalePay, n: stalePay.length, href: "/admin/applications?status=APPROVED", cta: "Դիտել" },
     { title: "Ավարտել են՝ վկայական տալ", hint: "Դասերն ավարտված են", apps: by("CERT"), n: by("CERT").length, href: "/admin/certificates", cta: "Տալ վկայական" },
     { title: "Ուշացած վճարումներ", hint: "Հիշեցումները գնում են ավտոմատ․ անհրաժեշտության դեպքում զանգեք", apps: overdue, n: overdue.length, href: "/admin/payments", cta: "Դիտել" },
-    { title: "Չպատասխանված չատեր", hint: "Ունկնդիրները գրել են կայքի չատում", n: chats.n, href: "/admin/chats", cta: "Պատասխանել" },
+    { title: "Օգնականի չկարդացած հաղորդագրություններ", hint: "Գրել են ALTA օգնականին՝ կայքից, Telegram-ից կամ WhatsApp-ից", n: chats.n, href: "/admin/assistant", cta: "Դիտել" },
     { title: "Կարծիքներ՝ հաստատման սպասող", hint: "Հաստատեք կամ մերժեք", n: pend.n, href: "/admin/reviews", cta: "Դիտել" },
     { title: "Չպատասխանված նամակներ («Կապ» ձևից)", hint: "", n: unanswered.n, href: "/admin/messages", cta: "Պատասխանել" },
   ].filter((x) => x.n > 0);
