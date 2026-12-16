@@ -16,6 +16,7 @@ import { Icon } from "@/components/Icon";
 import { CertDocs } from "@/components/CertDocs";
 import { confirmCertReceipt } from "./certificate-actions";
 import { anyOnlinePayment, idramEnabled, testPaymentsAllowed } from "@/lib/payments";
+import { inecoEnabled, syncInecoPayment } from "@/lib/payments/ineco";
 
 import { emailChangeAction, logoutAction, payNextAction, profileAction, reviewAction } from "../actions";
 const dateTime = (d: Date) => new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Yerevan" }).format(d);
@@ -30,6 +31,10 @@ export default async function Account({ params, searchParams }: { params: Promis
   const { pay: payParam, signed, applied } = await searchParams;
   const t = getDict(locale);
   const user = await requireUser(locale);
+  if (inecoEnabled()) { // card payments left "pending" (bank page closed): ask the bank once more before showing the list
+    const open = await db.select().from(s.payments).where(and(eq(s.payments.userId, user.id), eq(s.payments.status, "PENDING"), eq(s.payments.method, "CARD"))).limit(3);
+    await Promise.all(open.filter((p) => p.providerRef).map((p) => syncInecoPayment(p, locale).catch((e) => console.error("[ineco]", e))));
+  }
   // independent reads run in parallel (one round trip instead of seven)
   const [apps, st, allPays, certs, myReviews, notes] = await Promise.all([
     db.query.applications.findMany({ where: eq(s.applications.userId, user.id), orderBy: [desc(s.applications.createdAt)], with: { course: true, group: true } }),

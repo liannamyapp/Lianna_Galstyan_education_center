@@ -67,3 +67,34 @@ export async function inecoStatus(orderId: string, locale = "hy") {
     amount: Number(d.amount) / mult(), // back in whole drams
   };
 }
+
+/** The bank's own reason for a declined card payment (e.g. "Insufficient funds"), read from what we stored from the status check. */
+export function inecoDeclineReason(providerData: unknown, locale: string): string | null {
+  const d = (providerData ?? {}) as { actionCode?: unknown; actionCodeDescription?: unknown };
+  const code = Number(d.actionCode);
+  const own: Record<number, Record<string, string>> = {
+    116: { hy: "Քարտի հաշվին բավարար գումար չկա։", ru: "Недостаточно средств на карте.", en: "Insufficient funds on the card." },
+    101: { hy: "Քարտի ժամկետն անցել է։", ru: "Срок действия карты истёк.", en: "The card has expired." },
+    [-2007]: { hy: "Վճարման ժամանակը սպառվեց։", ru: "Время на оплату истекло.", en: "The payment session timed out." },
+  };
+  const l = locale === "ru" ? "ru" : locale === "en" ? "en" : "hy";
+  if (own[code]) return own[code][l];
+  const txt = typeof d.actionCodeDescription === "string" ? d.actionCodeDescription.trim() : "";
+  return txt || null;
+}
+
+/**
+ * Asks the bank for the current state of a pending card payment and records it.
+ * Used on return from the bank, on the result page and in the account, so a payment never stays "pending"
+ * just because the learner closed the bank page without coming back.
+ */
+export async function syncInecoPayment(p: { id: string; orderNo: number; amount: number; status: string; providerRef: string | null }, locale = "hy") {
+  if (!inecoEnabled() || !p.providerRef || p.status !== "PENDING") return;
+  const { markFailed, markPaid } = await import("@/lib/payments");
+  const st = await inecoStatus(p.providerRef, locale);
+  const sameOrder = inecoOrderNoOf(st.orderNumber) === p.orderNo;
+  if (!st.ok || !sameOrder) return;
+  if (st.orderStatus === 2 && st.amount === p.amount) await markPaid(p.id, p.providerRef, st.raw);
+  else if (st.orderStatus === 3 || st.orderStatus === 6) await markFailed(p.id, st.raw);
+  // 0 / 5: the learner is still on the bank page (or 3-D Secure) — nothing to record yet
+}
