@@ -22,10 +22,11 @@ export async function Header({ locale }: { locale: Locale }) {
   return (
     <header className="sticky top-0 z-50 border-b border-white/[.06] bg-navy-900 text-white shadow-[0_6px_24px_rgba(8,20,38,.25)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-gold-500 focus:px-4 focus:py-2 focus:text-navy-950">{t.nav.skip}</a>
-      <div className="container-x flex items-center justify-between gap-5 py-4">
-        <Logo href={`/${locale}`} name={tr(st.site.name, locale)} tagline={tr(st.site.tagline, locale)} />
-        <nav aria-label={t.nav.menu} className="hidden items-center gap-5 text-[14.5px] xl:flex 2xl:gap-7">
-          {links.map((l) => <Link key={l.href} href={l.href} className={`whitespace-nowrap text-[#dfe6f0] no-underline transition-colors hover:text-gold-300 ${"wide" in l ? "hidden 2xl:inline" : ""}`}>{l.label}</Link>)}
+      {/* a little wider than the page on very large screens, so all seven links fit next to the logo */}
+      <div className="container-x flex items-center justify-between gap-3 py-4 sm:gap-5 min-[1600px]:max-w-[1600px]">
+        <div className="min-w-0 overflow-hidden xl:flex-none xl:overflow-visible"><Logo href={`/${locale}`} name={tr(st.site.name, locale)} tagline={tr(st.site.tagline, locale)} /></div>
+        <nav aria-label={t.nav.menu} className="hidden items-center gap-5 text-[14.5px] xl:flex min-[1600px]:gap-6">
+          {links.map((l) => <Link key={l.href} href={l.href} className={`whitespace-nowrap text-[#dfe6f0] no-underline transition-colors hover:text-gold-300 ${"wide" in l ? "hidden min-[1600px]:inline" : ""}`}>{l.label}</Link>)}
         </nav>
         <div className="hidden items-center gap-4 xl:flex">
           <LangSwitch locale={locale} label={t.nav.language} />
