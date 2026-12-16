@@ -11,21 +11,24 @@ import { money } from "@/lib/format";
 import { getDict, tr } from "@/lib/i18n";
 import { syncLeadForUser } from "@/lib/crm/automations";
 import type { L10n } from "@/db/schema";
+import { inecoEnabled as inecoOn } from "./ineco";
+import { ameriaEnabled as ameriaOn } from "./ameria";
 
 export { idramEnabled } from "./idram";
 export { ameriaEnabled } from "./ameria";
+export { inecoEnabled } from "./ineco";
+/** Bank card online: Inecobank vPOS (main) or Ameriabank vPOS (kept as a fallback). */
+export const cardEnabled = () => inecoOn() || ameriaOn();
 /** Test payments ("payment successful" button without money) — only for admins checking the flow, never for learners. */
 export const testPaymentsAllowed = (role: string | null | undefined) => process.env.ALLOW_TEST_PAYMENTS === "true" && role === "ADMIN";
 /** Can this method be paid online right now? (Until the bank's vPOS / Idram are connected, learners pay in cash or by transfer.) */
 export async function canPayOnline(method: string, role?: string | null) {
   const { idramEnabled: idram } = await import("./idram");
-  const { ameriaEnabled: card } = await import("./ameria");
-  return testPaymentsAllowed(role) || (method === "idram" ? idram() : card());
+  return testPaymentsAllowed(role) || (method === "idram" ? idram() : cardEnabled());
 }
 export async function anyOnlinePayment() {
   const { idramEnabled: idram } = await import("./idram");
-  const { ameriaEnabled: card } = await import("./ameria");
-  return idram() || card();
+  return idram() || cardEnabled();
 }
 
 /** Idempotently marks a payment as paid and updates the application. */

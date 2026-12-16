@@ -1,4 +1,4 @@
-import { ameriaEnabled, idramEnabled } from "@/lib/payments";
+import { cardEnabled, idramEnabled } from "@/lib/payments";
 import Link from "next/link";
 import { getDict, tr, type Locale } from "@/lib/i18n";
 import { getSettings, telegramLink } from "@/lib/settings";
@@ -44,9 +44,9 @@ export async function Footer({ locale }: { locale: Locale }) {
           <Link href={`/${locale}/p/refund`} className="text-[#b9c4d4] no-underline hover:text-white">{t.footer.refund}</Link>
           <Link href={`/${locale}/p/privacy`} className="text-[#b9c4d4] no-underline hover:text-white">{t.footer.privacy}</Link>
         </div>
-        {(st.payments.card || idramEnabled() || ameriaEnabled()) && <div className="flex flex-col gap-3 text-[14px]">
+        {(st.payments.card || idramEnabled() || cardEnabled()) && <div className="flex flex-col gap-3 text-[14px]">
           <p className="font-semibold text-white">{t.footer.payment}</p>
-          {!ameriaEnabled() && !idramEnabled() && <p className="m-0 -mt-1 text-[12.5px] text-gold-300">{t.footer.paySoon}</p>}
+          {!cardEnabled() && !idramEnabled() && <p className="m-0 -mt-1 text-[12.5px] text-gold-300">{t.footer.paySoon}</p>}
           <div className="flex flex-wrap gap-2" aria-label="Visa, Mastercard, ArCa">
             <span className="rounded-md bg-white px-2.5 py-1 font-sans text-[14px] font-extrabold italic tracking-wide text-[#1a1f71]">VISA</span>
             <span className="rounded-md bg-white px-2.5 py-1 text-[13px] font-bold text-[#222]">Mastercard</span>

@@ -1,4 +1,4 @@
-import { ameriaEnabled, idramEnabled } from "@/lib/payments";
+import { cardEnabled, idramEnabled } from "@/lib/payments";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -37,7 +37,7 @@ export default async function CoursePage({ params }: { params: Promise<{ locale:
   if (!c) notFound();
   const t = getDict(locale);
   // only advertise online payment methods that are actually connected
-  const payBrands = [idramEnabled() && "Idram", ameriaEnabled() && "ArCa · Visa · Mastercard"].filter(Boolean).join(" · ");
+  const payBrands = [idramEnabled() && "Idram", cardEnabled() && "ArCa · Visa · Mastercard"].filter(Boolean).join(" · ");
   const onlinePay = Boolean(payBrands);
   const g = c.nextGroup;
   const maxH = Math.max(...c.modules.map((m) => m.hours), 1);

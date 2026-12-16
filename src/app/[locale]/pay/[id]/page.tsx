@@ -6,9 +6,10 @@ import { db, s } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getDict, type Locale } from "@/lib/i18n";
 import { money } from "@/lib/format";
-import { ameriaEnabled, idramEnabled, testPaymentsAllowed } from "@/lib/payments";
+import { ameriaEnabled, idramEnabled, inecoEnabled, testPaymentsAllowed } from "@/lib/payments";
 import { idramForm } from "@/lib/payments/idram";
 import { ameriaInit } from "@/lib/payments/ameria";
+import { inecoInit } from "@/lib/payments/ineco";
 import { siteUrl } from "@/lib/seo";
 import { AutoSubmit } from "./AutoSubmit";
 import { simulateAction } from "./actions";
@@ -31,6 +32,18 @@ export default async function Pay({ params }: { params: Promise<{ locale: Locale
         <AutoSubmit action={f.action} fields={f.fields} label={`Idram · ${money(p.amount, locale)}`} />
       </div>
     );
+  }
+  if (p.method === "CARD" && inecoEnabled()) {
+    let url: string;
+    try {
+      const r = await inecoInit({ orderNo: p.orderNo, amount: p.amount, description: p.description, returnUrl: `${siteUrl()}/api/payments/ineco?locale=${locale}&no=${p.orderNo}`, locale, email: user.email });
+      await db.update(s.payments).set({ providerRef: r.orderId }).where(eq(s.payments.id, p.id));
+      url = r.formUrl;
+    } catch (e) {
+      console.error(e);
+      redirect(`/${locale}/pay/result?id=${p.id}&e=1`);
+    }
+    redirect(url);
   }
   if (p.method === "CARD" && ameriaEnabled()) {
     let url: string;

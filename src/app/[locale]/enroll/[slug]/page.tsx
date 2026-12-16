@@ -10,7 +10,7 @@ import { getSettings } from "@/lib/settings";
 import { date } from "@/lib/format";
 import { FULL_PAYMENT_DISCOUNT, formatsOf, normalizeFormat, priceOf, type Format } from "@/lib/pricing";
 import { CurrencySwitch, Price, PriceText } from "@/components/Currency";
-import { ameriaEnabled, idramEnabled, testPaymentsAllowed } from "@/lib/payments";
+import { cardEnabled, idramEnabled, testPaymentsAllowed } from "@/lib/payments";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "@/components/Icon";
@@ -42,7 +42,7 @@ export default async function Enroll({ params, searchParams }: { params: Promise
     individual: "hidden group-has-[#fmt-individual:checked]/enroll:inline",
     pro: "hidden group-has-[#fmt-pro:checked]/enroll:inline",
   };
-  const card = st.payments.card && (ameriaEnabled() || testPaymentsAllowed(user?.role));
+  const card = st.payments.card && (cardEnabled() || testPaymentsAllowed(user?.role));
   const idram = st.payments.idram && (idramEnabled() || testPaymentsAllowed(user?.role));
   const steps = [t.enroll.stepCourse, t.enroll.stepData, t.enroll.stepDone];
   // already enrolled in this course (any status except rejected / cancelled): no second application

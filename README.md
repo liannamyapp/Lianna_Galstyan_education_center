@@ -107,7 +107,9 @@ Meta-ի WhatsApp Cloud API-ից ավելացրեք `WHATSAPP_CLOUD_PHONE_ID`, `W
 - SUCCESS_URL՝ `https://ձեր-կայքը/hy/pay/result`
 - FAIL_URL՝ `https://ձեր-կայքը/hy/pay/result?e=1`
 
-**Բանկային քարտ (Ameriabank vPOS).** Ստացեք `AMERIA_CLIENT_ID`, `AMERIA_USERNAME`, `AMERIA_PASSWORD`։ Թեստի ժամանակ `AMERIA_TEST=true` (բանկի թեստային միջավայրում գումարը հաճախ պետք է լինի 10 ֏), աշխատանքային ռեժիմում՝ `false`։
+**Բանկային քարտ (Inecobank vPOS, հիմնական).** Vercel-ում ավելացրեք `INECO_USERNAME` և `INECO_PASSWORD` (բանկի ուղարկած vPOS-ի տվյալները)։ Վճարումը գնում է `pg.inecoecom.am` → հետ է գալիս `/api/payments/ineco`, որտեղ կարգավիճակը ստուգվում է բանկի սերվերից (`getOrderStatusExtended.do`)։ Գումարը ուղարկվում է լումաներով (×100)։
+
+**Բանկային քարտ (Ameriabank vPOS, պահեստային՝ աշխատում է միայն եթե Inecobank-ը միացված չէ).** Ստացեք `AMERIA_CLIENT_ID`, `AMERIA_USERNAME`, `AMERIA_PASSWORD`։ Թեստի ժամանակ `AMERIA_TEST=true` (բանկի թեստային միջավայրում գումարը հաճախ պետք է լինի 10 ֏), աշխատանքային ռեժիմում՝ `false`։
 
 Հետո դրեք `ALLOW_TEST_PAYMENTS=false` և **Redeploy**։
 

@@ -76,7 +76,7 @@ export default async function Settings() {
               <Field label="Հիշեցում վճարումից քանի օր առաջ"><input name="reminderDays" type="number" min={1} max={20} defaultValue={st.payments.reminderDays} className="input max-w-[160px]" /></Field>
               <Field label="Ուշացման քանի օրից հետո դադարեցնել դասերի և տեսադասերի մուտքը"><input name="graceDays" type="number" min={0} max={60} defaultValue={st.payments.graceDays} className="input max-w-[160px]" /></Field>
             </div>
-            <div className="flex flex-wrap gap-6"><Check name="payCard" label="Բանկային քարտ (Ameriabank vPOS)" defaultChecked={st.payments.card} /><Check name="payIdram" label="Idram" defaultChecked={st.payments.idram} /></div>
+            <div className="flex flex-wrap gap-6"><Check name="payCard" label="Բանկային քարտ (Inecobank vPOS)" defaultChecked={st.payments.card} /><Check name="payIdram" label="Idram" defaultChecked={st.payments.idram} /></div>
             <Field label="Էլ. փոստ, որին գալիս են հայտերի, վճարումների և հաղորդագրությունների ծանուցումները"><input name="adminEmail" type="email" defaultValue={st.adminEmail} className="input max-w-[420px]" /></Field>
           </div>
         </AdminCard>
