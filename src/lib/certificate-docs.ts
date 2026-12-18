@@ -5,7 +5,7 @@
  * Fields the site does not hold (Personal ID) stay as dotted lines to fill in by hand.
  */
 import type { L10n } from "@/db/schema";
-import { SIGNATURE_PNG } from "@/lib/signature";
+import { EXEC_SIGNATURE_PNG, SEAL_PNG, SIGNATURE_PNG } from "@/lib/signature";
 
 export type CertDocKind = "hy" | "en" | "insert";
 export type CertData = {
@@ -80,7 +80,9 @@ const A4 = `
 .seal{width:30mm;height:30mm}
 .sig{position:relative;border-top:.25mm solid #555;width:74mm;padding-top:1mm;font-size:8.6pt;color:#333}
 .sig img.sg{position:absolute;left:16mm;bottom:100%;height:15mm;width:auto;margin-bottom:-2mm}
-.sigs{display:flex;gap:7mm}
+.sigs{display:flex;gap:7mm;position:relative}
+.sigs img.st{position:absolute;left:50%;bottom:0;width:30mm;height:auto;transform:translateX(-50%);z-index:2;opacity:.92}
+.sigs .sig img.sg{z-index:3}
 .sigs .sig{width:50mm;text-align:center}
 .sigs .sig img.sg{left:50%;transform:translateX(-50%)}
 .note{position:absolute;left:0;right:0;bottom:-12mm;font-size:8.2pt;font-style:italic;color:#555}
@@ -110,7 +112,8 @@ th:nth-child(1){width:7%}th:nth-child(2){width:24%}th:nth-child(3){width:6%}th:n
 .ic.hy{font-size:9.4pt;line-height:1.32}.ic.hy th{font-size:8.8pt}
 .sig{margin-top:10mm;display:flex;justify-content:space-between;align-items:flex-end}
 .sig .l{position:relative;border-top:.2mm solid #555;width:64mm;padding-top:.8mm;font-size:9pt;color:#333}
-.sig .l img.sg{position:absolute;left:14mm;bottom:100%;height:12mm;width:auto;margin-bottom:-1.5mm}
+.sig .l img.sg{position:absolute;left:14mm;bottom:100%;height:12mm;width:auto;margin-bottom:-1.5mm;z-index:3}
+.sig .l img.st{position:absolute;left:62mm;bottom:-9mm;width:27mm;height:auto;z-index:2;opacity:.92}
 .v{color:#17375e;font-weight:700}
 `;
 
@@ -128,7 +131,7 @@ function certificateHy(d: CertData) {
 <p>(որակիչ՝ <b>${esc(c.code)}</b>) լրացուցիչ (ոչ ֆորմալ) կրթական մոդուլային ծրագիրը՝<br><b>${c.hours} ակադեմիական ժամ</b> ծավալով (տեսական՝ ${c.theoryHours}, գործնական՝ ${c.practiceHours}),<br>և ձեռք է բերել ներդիրում նշված ուսումնառության արդյունքները։</p>
 <p class="meta">Ծրագիրը երաշխավորված է ՀՀ կրթության, գիտության, մշակույթի և սպորտի<br>նախարարի ${end ? hyDate(end) : "«……» …………… 20…… թ."} № ${c.endorsementNo ? esc(c.endorsementNo) : "………"} հրամանով։</p>
 <p class="meta">Գրանցման համար՝ <span class="v">${esc(d.number)}</span><br>Տրման ամսաթիվ՝ <span class="v">${hyDate(d.issuedAt)}</span> · ք. Երևան</p>
-<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sigs"><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Հիմնադիր տնօրեն<br><b>Լ. Գալստյան</b></div><div class="sig">Գործադիր տնօրեն<br><b>Ա. Հովհաննիսյան</b></div></div></div>
+<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sigs"><img class="st" src="${SEAL_PNG}" alt=""><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Հիմնադիր տնօրեն<br><b>Լ. Գալստյան</b></div><div class="sig"><img class="sg" src="${EXEC_SIGNATURE_PNG}" alt="">Գործադիր տնօրեն<br><b>Ա. Հովհաննիսյան</b></div></div></div>
 <div class="note">Վկայականն առանց ներդիրի անվավեր է։</div></div></section>`;
 }
 
@@ -144,7 +147,7 @@ function certificateEn(d: CertData) {
 <p>(code <b>${esc(c.code)}</b>) supplementary (non-formal) modular education program<br>of <b>${c.hours} academic hours</b> (theory ${c.theoryHours}, practice ${c.practiceHours}),<br>and has achieved the learning outcomes listed in the supplement.</p>
 <p class="meta">The program is endorsed by Order No. ${c.endorsementNo ? esc(c.endorsementNo) : "………"} of ${end ? enDate(end) : "…………………… 20……"}<br>of the Minister of Education, Science, Culture and Sport of the Republic of Armenia.</p>
 <p class="meta">Registration No. <span class="v">${esc(d.number)}</span><br>Date of issue: <span class="v">${enDate(d.issuedAt)}</span> · Yerevan</p>
-<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sigs"><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Founding Director<br><b>L. Galstyan</b></div><div class="sig">Executive Director<br><b>A. Hovhannisyan</b></div></div></div>
+<div class="foot"><div><img class="seal" src="/cert/seal.webp" alt="ALTA Academy"></div><div class="sigs"><img class="st" src="${SEAL_PNG}" alt=""><div class="sig"><img class="sg" src="${SIGNATURE_PNG}" alt="">Founding Director<br><b>L. Galstyan</b></div><div class="sig"><img class="sg" src="${EXEC_SIGNATURE_PNG}" alt="">Executive Director<br><b>A. Hovhannisyan</b></div></div></div>
 <div class="note">This certificate is not valid without the supplement.</div></div></section>`;
 }
 
@@ -167,7 +170,7 @@ function insertHalf(d: CertData, lang: "hy" | "en") {
 <table><tr>${L.cols.map((x) => `<th>${x}</th>`).join("")}</tr>${rows}<tr class="tot"><td></td><td>${L.tot}</td><td class="n">${total}</td><td></td><td></td></tr></table>
 <div class="f">${L.topic}՝ ${(hy ? d.projectTopic : d.projectTopicEn || d.projectTopic) ? `<span class="v">${esc((hy ? d.projectTopic : d.projectTopicEn || d.projectTopic)!)}</span>` : dots(30)}</div>
 <div class="f">${L.link}՝ ${d.projectUrl ? `<span class="v">${esc(d.projectUrl)}</span>` : dots(20)} · ${L.att}՝ ${d.attendance != null ? `<span class="v">${d.attendance} %</span>` : `${dots(3)} %`} ${L.min}</div>
-<div class="sig"><div class="l"><img class="sg" src="${SIGNATURE_PNG}" alt="">${L.sig}</div><div class="l" style="width:44mm"><span class="v">${numDate(d.issuedAt)}</span><br>${L.date}</div></div></div></div>`.replace(/՝/g, hy ? "՝" : ":");
+<div class="sig"><div class="l"><img class="st" src="${SEAL_PNG}" alt=""><img class="sg" src="${SIGNATURE_PNG}" alt="">${L.sig}</div><div class="l" style="width:44mm"><span class="v">${numDate(d.issuedAt)}</span><br>${L.date}</div></div></div></div>`.replace(/՝/g, hy ? "՝" : ":");
 }
 
 const TITLES: Record<CertDocKind, string> = { hy: "Վկայական", en: "Certificate", insert: "Ներդիր / Supplement" };
