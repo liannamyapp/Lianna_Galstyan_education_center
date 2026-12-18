@@ -106,8 +106,9 @@ export function providerParty(st: LegalLike, l: Locale, t: Record<string, string
       `${esc(st.contacts.email)} · ${esc(st.contacts.phone)}`,
     ],
     signer: `${esc(g.entity[l] || g.entity.hy)}<br />${esc(g.signer[l] || g.signer.hy)}`,
-    signatureUrl: g.signatureUrl || "",
-    sealUrl: g.sealUrl || "",
+    // the founder's signature and the ԱՁ seal are built in; an image set in the admin settings replaces them
+    signatureUrl: g.signatureUrl || "/cert/founder-signature.png",
+    sealUrl: g.sealUrl || "/cert/ae-seal.png",
   };
 }
 

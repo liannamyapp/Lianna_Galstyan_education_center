@@ -83,12 +83,12 @@ export function ContractDocument({
               <p className="m-0 text-[11px] font-semibold tracking-[0.18em] text-gold-700 uppercase">{t.provider}</p>
               <p className="mt-2 mb-1 font-semibold text-navy-900" dangerouslySetInnerHTML={{ __html: provider.name }} />
               {provider.signer && <p className="m-0 text-[13.5px] text-[#4a5568]" dangerouslySetInnerHTML={{ __html: provider.signer }} />}
-              <div className="relative mt-3 mb-3 flex h-[84px] items-end gap-4">
+              <div className="relative mt-3 mb-3 flex h-[112px] items-end gap-3">
                 <div className="flex h-full min-w-[150px] flex-col justify-end border-b border-[#9aa6b6]">
-                  {provider.signatureUrl ? <img src={provider.signatureUrl} alt={t.signatureAlt} className="max-h-[70px] w-auto self-start object-contain" /> : null}
+                  {provider.signatureUrl ? <img src={provider.signatureUrl} alt={t.signatureAlt} className="mb-[-6px] max-h-[72px] w-auto self-start object-contain" /> : null}
                 </div>
                 {provider.sealUrl
-                  ? <img src={provider.sealUrl} alt={t.sealAlt} className="h-[84px] w-[84px] object-contain opacity-90" />
+                  ? <img src={provider.sealUrl} alt={t.sealAlt} className="h-[112px] w-[112px] flex-none object-contain" />
                   : <span className="pb-1 text-[12.5px] text-muted">{t.sealPlace}</span>}
               </div>
               <span className="inline-flex items-center gap-2 rounded-full bg-[#e3f1e6] px-3 py-1.5 text-[12.5px] font-semibold text-[#1f5f33]">✓ {t.providerSigned}</span>
